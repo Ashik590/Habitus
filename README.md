@@ -94,6 +94,14 @@ The authenticated `/api/v1/practice/{source}/{target}/exercises/{id}/result`
 endpoint returns only the current user's result, including results from earlier
 language preferences.
 
+The profile's **Practice history** lists completed exercises across all language
+pairs, newest first, with ten entries per page and links to saved results. It
+uses the latest result per exercise, not an attempt archive: redoing an exercise
+updates its position. Older results without timestamps appear last. The private
+`/api/v1/users/me/exercise-history` endpoint accepts `limit` (1–50, default 10)
+and `offset` (zero or greater). Equal completion times use descending exercise
+IDs for consistent pagination.
+
 ## Development
 
 Use Python 3.12, Node.js 24, and PostgreSQL. From the repository root:

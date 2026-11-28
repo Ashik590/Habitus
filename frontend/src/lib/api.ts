@@ -1,4 +1,4 @@
-import type { AccessTokenResponse, CefrLevel, EvaluationResponse, Exercise, ExerciseListResponse, Language, RegistrationRequest, SavedEvaluation, Statistics, User } from '../types/api'
+import type { AccessTokenResponse, CefrLevel, EvaluationResponse, Exercise, ExerciseHistoryResponse, ExerciseListResponse, Language, RegistrationRequest, SavedEvaluation, Statistics, User } from '../types/api'
 
 // Keep the frontend and API on the same site in development so SameSite cookies work.
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/api/v1'
@@ -115,6 +115,7 @@ export const api = {
   }),
   logout: () => request<void>('/auth/logout', { method: 'POST' }),
   getCurrentUser: (token: string) => request<User>('/users/me', {}, token),
+  getExerciseHistory: (token: string, offset = 0, limit = 10) => request<ExerciseHistoryResponse>(`/users/me/exercise-history?limit=${limit}&offset=${offset}`, {}, token),
   updatePracticeLanguages: (nativeLanguageCode: string, targetLanguageCode: string, token: string) => request<User>('/users/me/practice-languages', {
     method: 'PATCH', body: JSON.stringify({ native_language_code: nativeLanguageCode, target_language_code: targetLanguageCode }),
   }, token),

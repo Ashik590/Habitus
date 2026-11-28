@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import defaultProfileAvatar from '../assets/default-profile-avatar.svg'
 import { useAuth } from '../auth/useAuth'
 import { ScoreBar } from '../components/ScoreBar'
+import { ExerciseHistory } from '../components/ExerciseHistory'
 import { api, resolveMediaUrl } from '../lib/api'
 import type { Language, Statistics } from '../types/api'
 
@@ -19,6 +20,7 @@ export function ProfilePage() {
   const [statistics, setStatistics] = useState<Statistics | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [statisticsError, setStatisticsError] = useState('')
   const [pictureError, setPictureError] = useState('')
   const [updatingPicture, setUpdatingPicture] = useState(false)
   const [updatingLanguages, setUpdatingLanguages] = useState(false)
@@ -36,9 +38,17 @@ export function ProfilePage() {
     if (!accessToken || !user || !selectedTargetCode) return
     let cancelled = false
     api.getStatistics(user.native_language.code, selectedTargetCode, accessToken)
-      .then((response) => { if (!cancelled) setStatistics(response) })
+      .then((response) => {
+        if (!cancelled) {
+          setStatistics(response)
+          setStatisticsError('')
+        }
+      })
       .catch((requestError: unknown) => {
-        if (!cancelled) setError(requestError instanceof Error ? requestError.message : 'Could not load statistics.')
+        if (!cancelled) {
+          setStatistics(null)
+          setStatisticsError(requestError instanceof Error ? requestError.message : 'Could not load statistics.')
+        }
       })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
@@ -74,6 +84,7 @@ export function ProfilePage() {
   async function selectLanguage(code: string) {
     setLoading(true)
     setError('')
+    setStatisticsError('')
     setUpdatingLanguages(true)
     try {
       await updateTargetLanguage(code)
@@ -88,6 +99,7 @@ export function ProfilePage() {
   async function selectNativeLanguage(code: string) {
     setLoading(true)
     setError('')
+    setStatisticsError('')
     setUpdatingLanguages(true)
     try {
       await updateNativeLanguage(code)
@@ -163,7 +175,8 @@ export function ProfilePage() {
       <div className="profile-layout">
         <main className="profile-main">
           {error && <p className="status-message error">{error}</p>}
-          {loading && !error && <p className="status-message">Loading your progress…</p>}
+          {statisticsError && <p className="status-message error">{statisticsError}</p>}
+          {loading && !error && !statisticsError && <p className="status-message">Loading your progress…</p>}
 
           {!loading && statistics && (
             <>
@@ -242,6 +255,7 @@ export function ProfilePage() {
               </section>
             </>
           )}
+          <ExerciseHistory key={user?.user_id} />
         </main>
 
         <aside className="profile-sidebar">

@@ -105,3 +105,22 @@ export interface SavedEvaluation {
   fluency_score: number
   overall_score: number
 }
+
+export interface ExerciseHistoryItem {
+  exercise_id: number
+  title: string
+  level: CefrLevel
+  source_language_code: string
+  source_language_name: string
+  target_language_code: string
+  target_language_name: string
+  overall_score: number
+  completed_at: string | null
+}
+
+export interface ExerciseHistoryResponse {
+  items: ExerciseHistoryItem[]
+  total: number
+  limit: number
+  offset: number
+}

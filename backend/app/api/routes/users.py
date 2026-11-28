@@ -1,10 +1,11 @@
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 import httpx
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.api.dependencies.auth import get_current_user
 from app.api.routes.exercises import resolve_language_pair
@@ -20,6 +21,7 @@ from app.models.language import Language
 from app.models.user import User
 from app.models.user_exercise import UserExercise
 from app.schemas.exercise import CEFRLevel
+from app.schemas.exercise_history import ExerciseHistoryItem, ExerciseHistoryResponse
 from app.schemas.statistics import DimensionAverages, LevelStatistics, StatisticsResponse
 from app.schemas.user import NativeLanguageUpdate, PracticeLanguagesUpdate, UserResponse
 
@@ -31,6 +33,53 @@ CEFR_LEVELS: tuple[CEFRLevel, ...] = ("A1", "A2", "B1", "B2", "C1", "C2")
 @router.get("/me", response_model=UserResponse)
 async def get_my_profile(current_user: User = Depends(get_current_user)) -> User:
     return current_user
+
+
+@router.get("/me/exercise-history", response_model=ExerciseHistoryResponse)
+async def get_my_exercise_history(
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_database_session),
+    limit: int = Query(default=10, ge=1, le=50),
+    offset: int = Query(default=0, ge=0),
+) -> ExerciseHistoryResponse:
+    # Each saved row is the latest valid completion of one exercise, across
+    # all language pairs, including earlier practice preferences.
+    total = await session.scalar(
+        select(func.count()).select_from(UserExercise)
+        .where(UserExercise.user_id == current_user.user_id)
+    )
+    source = aliased(Language)
+    target = aliased(Language)
+    rows = await session.execute(
+        select(
+            Exercise.exercise_id,
+            Exercise.title,
+            Exercise.level,
+            source.code.label("source_language_code"),
+            source.name.label("source_language_name"),
+            target.code.label("target_language_code"),
+            target.name.label("target_language_name"),
+            UserExercise.overall_score,
+            UserExercise.completed_at,
+        )
+        .select_from(UserExercise)
+        .join(Exercise, Exercise.exercise_id == UserExercise.exercise_id)
+        .join(source, source.language_id == Exercise.source_language_id)
+        .join(target, target.language_id == Exercise.target_language_id)
+        .where(UserExercise.user_id == current_user.user_id)
+        .order_by(
+            UserExercise.completed_at.desc().nulls_last(),
+            UserExercise.exercise_id.desc(),
+        )
+        .limit(limit)
+        .offset(offset)
+    )
+    return ExerciseHistoryResponse(
+        items=[ExerciseHistoryItem(**row._mapping) for row in rows.all()],
+        total=total or 0,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.patch("/me/native-language", response_model=UserResponse)
