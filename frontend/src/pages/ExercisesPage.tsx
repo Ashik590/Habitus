@@ -165,12 +165,15 @@ function ExerciseResults({ sourceCode, targetCode, level, topicQuery, clearTopic
               key={exercise.exercise_id}
               type="button"
               onClick={() => setPendingExercise(exercise)}
-              aria-label={isLocked ? `Exercise #${exercise.exercise_id}: ${exercise.title}, ${exercise.level}, sign in required` : undefined}
+              aria-label={isLocked ? `Exercise #${exercise.exercise_id}: ${exercise.title}, ${exercise.level}, log in to unlock` : undefined}
             >
               <span className={`level-badge level-${exercise.level.toLowerCase()}`}>{exercise.level}</span>
               <span className="exercise-title">
                 <span className="exercise-name" lang={sourceCode}>#{exercise.exercise_id} · {exercise.title}</span>
-                <small>{exercise.time_limit_seconds}s limit</small>
+                <small>
+                  {exercise.time_limit_seconds}s limit
+                  {isLocked && <span className="exercise-unlock-hint"> · Log in to unlock</span>}
+                </small>
               </span>
               {user && (exercise.completed ? (
                 <span className="exercise-progress completed-badge">

@@ -224,7 +224,10 @@ export function HomePage() {
                 <span>A fully booked restaurant</span>
                 <time dateTime="2026-11-28T19:45:00+06:00">Nov 28, 2026 · 7:45 PM</time>
               </div>
-              <strong>88%</strong>
+              <div className="home-demo-result-summary">
+                <strong>88%</strong>
+                <span>View details</span>
+              </div>
             </div>
           </div>
         </div>

@@ -327,6 +327,8 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
 }
 .home-demo-result-details { display: grid; gap: 3px; }
 .home-demo-result-details time { color: var(--muted); font-size: .72rem; line-height: 1.4; }
+.home-demo-result-summary { display: grid; justify-items: end; gap: 3px; }
+.home-demo-result-summary span { color: var(--rose-deep); font-size: .7rem; line-height: 1.4; }
 @media (max-width: 900px) {
   .home-topic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-progress { grid-template-columns: minmax(0, 1fr); }
@@ -580,6 +582,7 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
 .exercise-name:lang(bn), .exercise-topic:lang(bn) { font-family: var(--font-bengali); }
 .exercise-topic { margin: 0 0 16px; color: var(--ink-secondary); font-size: 1rem; font-weight: 650; line-height: 1.5; }
 .exercise-title small, .exercise-progress { color: var(--muted); font-weight: 450; font-family: var(--font-sans); }
+.exercise-unlock-hint { color: var(--rose-deep); font-size: .9em; font-weight: 400; }
 /* Shared CEFR palette for exercise badges and dashboard progress bars. */
 .level-a1 { --level-color: #23744d; --level-soft: #e3f1e7; }
 .level-a2 { --level-color: #3265a5; --level-soft: #e5edfa; }
