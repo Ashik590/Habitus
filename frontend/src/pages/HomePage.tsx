@@ -203,8 +203,8 @@ export function HomePage() {
             </ul>
           </div>
           <div>
-            <h3>Four speaking skills</h3>
-            <ul className="home-demo-skills" aria-label="Example scores by speaking skill">
+            <h3>Four speaking metrics</h3>
+            <ul className="home-demo-skills" aria-label="Example scores by speaking metric">
               {demoSkillScores.map(([skill, score]) => (
                 <li key={skill}>
                   <span>{skill}</span>
