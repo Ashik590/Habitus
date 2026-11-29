@@ -73,9 +73,28 @@ in Supabase SQL Editor to apply the approved 122 Bangla titles. The script stops
 if the exercise IDs, language pair, or source text no longer match the supplied
 CSV. It updates titles only and can be rerun against the same catalog.
 
-New SQL inserts must include `title`. Version 2 catalog exports preserve titles
+New SQL inserts must include `title`. Version 2 and later catalog exports preserve titles
 and require them on import. Version 1 exports remain supported, with neutral
 source-language placeholders for missing titles; curate those labels afterward.
+
+## Exercise topics
+
+The Topics page links into the exercise catalog. Each exercise has one topic
+shared across language pairs and levels. Checking multiple topics shows
+exercises in any selected topic, and the CEFR filter narrows that list.
+
+Migration `b21d37e96f45` creates and seeds `topics`. Existing exercises and
+inserts without a topic use Others. Assign a more specific topic by its slug:
+
+```sql
+-- Use your exercise ID and the slug of its topic.
+UPDATE exercises
+SET topic_id = (SELECT topic_id FROM topics WHERE slug = 'travel')
+WHERE exercise_id = 42;
+```
+
+Version 3 catalog exports include topic names and assignments by slug.
+Version 1 and 2 imports assign exercises to Others.
 
 ## Saved exercise results
 

@@ -65,6 +65,12 @@ class Exercise(Base):
         index=True,
     )
     level: Mapped[str] = mapped_column(String(2))
+    topic_id: Mapped[int] = mapped_column(
+        SmallInteger,
+        ForeignKey("topics.topic_id", name="fk_exercises_topic_id", ondelete="RESTRICT"),
+        server_default=text("1"),
+        index=True,
+    )
     title: Mapped[str] = mapped_column(String(30))
     source_text: Mapped[str] = mapped_column(Text)
     preferred_solutions: Mapped[list[str]] = mapped_column(ARRAY(Text))

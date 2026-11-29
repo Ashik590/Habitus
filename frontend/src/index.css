@@ -284,6 +284,117 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
 .level-filter button { padding: 8px 12px; border: 0; border-radius: 7px; color: var(--muted); background: transparent; cursor: pointer; font-weight: 600; font-size: .88rem; }
 .level-filter button.active { color: var(--on-rose); background: var(--rose); }
 .exercise-list { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
+.topics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 228px), 1fr));
+  gap: clamp(12px, 2vw, 24px);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.topic-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.topic-card:hover, .topic-card:focus-visible {
+  border-color: var(--rose-border);
+  box-shadow: var(--shadow);
+}
+.topic-card:hover { transform: translateY(-3px); }
+.topic-illustration {
+  display: grid;
+  place-items: center;
+  min-height: clamp(96px, 11vw, 142px);
+  border-radius: 12px;
+  color: var(--topic-ink);
+  background:
+    url("./assets/botanical-pattern.svg") center / contain no-repeat,
+    radial-gradient(ellipse at 50% 30%, var(--surface), var(--topic-wash) 72%);
+}
+.topic-illustration svg {
+  width: clamp(39px, 5vw, 63px);
+  height: auto;
+  overflow: visible;
+}
+.topic-illustration--rose { --topic-ink: var(--rose-deep); --topic-wash: var(--rose-soft); }
+.topic-illustration--sage { --topic-ink: #3e654f; --topic-wash: #e8f1e7; }
+.topic-illustration--amber { --topic-ink: var(--gold); --topic-wash: var(--gold-soft); }
+.topic-illustration--plum { --topic-ink: var(--purple); --topic-wash: var(--purple-soft); }
+.topic-illustration--blue { --topic-ink: #395f77; --topic-wash: #e8f0f7; }
+.topic-illustration--clay { --topic-ink: #8b4e38; --topic-wash: #f8ece4; }
+.topic-card-caption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 10px 12px;
+  font: 600 clamp(1rem, 1.65vw, 1.28rem)/1.2 var(--font-serif);
+  overflow-wrap: anywhere;
+}
+.topic-card-arrow { color: var(--rose); }
+@media (max-width: 540px) {
+  .topics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .topic-card-caption { padding: 12px 6px 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topic-card { transition: none; }
+  .topic-card:hover { transform: none; }
+}
+.exercise-browser {
+  display: grid;
+  grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.topic-filter {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.topic-filter fieldset { min-width: 0; border: 0; margin: 0; padding: 0; }
+.topic-filter legend { padding: 0; margin-bottom: 8px; color: var(--ink); font-weight: 750; }
+.topic-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: .86rem;
+}
+.topic-option:hover, .topic-option:focus-within { background: var(--rose-soft); }
+.topic-option input { flex: none; margin: 0; width: 16px; height: 16px; accent-color: var(--rose); }
+.topic-clear { display: block; margin: 8px 0; padding: 4px 0; background: none; border: 0; font: inherit; cursor: pointer; text-decoration: underline; }
+.topic-filter .topic-filter-toggle { display: none; }
+.exercise-browser .exercise-row { grid-template-columns: 48px minmax(0, 1fr) auto 24px; }
+.exercise-browser .exercise-name { overflow-wrap: anywhere; }
+@media (max-width: 800px) {
+  .exercise-browser { grid-template-columns: minmax(0, 1fr); }
+  .topic-filter .topic-filter-toggle { display: inline-flex; }
+  .topic-filter fieldset { display: none; }
+  .topic-filter fieldset.is-open {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    margin-top: 14px;
+  }
+  .topic-filter .topic-clear { grid-column: 1 / -1; justify-self: start; }
+  .topic-option { min-height: 44px; }
+}
+@media (max-width: 720px) {
+  .exercise-browser .exercise-row { grid-template-columns: 36px minmax(0, 1fr) auto 14px; }
+}
 .exercise-row { display: grid; grid-template-columns: 56px 1fr auto 24px; align-items: center; gap: 18px; padding: 18px 22px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); transition: background .15s ease, border-color .15s ease; }
 .exercise-row:last-child { border-bottom: 0; }
 .exercise-row:hover { background: var(--surface-raised); }

@@ -8,6 +8,7 @@ from app.api.dependencies.auth import get_optional_current_user
 from app.db.session import get_database_session
 from app.models.exercise import Exercise
 from app.models.language import Language
+from app.models.topic import Topic
 from app.models.user import User
 from app.models.user_exercise import UserExercise
 from app.schemas.exercise import CEFRLevel, ExerciseListResponse, ExercisePublic, ExerciseSummary
@@ -72,6 +73,7 @@ async def list_exercises(
     level: Annotated[CEFRLevel | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
+    topic: Annotated[list[str] | None, Query()] = None,
 ) -> ExerciseListResponse:
     source, target = await resolve_language_pair(session, source_code, target_code)
     enforce_native_language(current_user, source)
@@ -82,6 +84,8 @@ async def list_exercises(
     ]
     if level is not None:
         filters.append(Exercise.level == level)
+    if topic:
+        filters.append(Exercise.topic_id.in_(select(Topic.topic_id).where(Topic.slug.in_(topic))))
 
     score_col = (
         UserExercise.overall_score if current_user is not None else literal(None)

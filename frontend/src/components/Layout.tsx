@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
+import { matchPath, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import footerLandscape from '../assets/misty-lake-dawn.png'
 import { useAuth } from '../auth/useAuth'
 
@@ -24,10 +24,13 @@ export function Layout() {
   const [isMobileView, setIsMobileView] = useState(() => window.matchMedia('(max-width: 720px)').matches)
   const headerRef = useRef<HTMLElement | null>(null)
   const menuButtonRef = useRef<HTMLButtonElement | null>(null)
+  const previousPath = useRef('')
+  const currentPractice = matchPath('/practice/:sourceCode/:targetCode/exercises/*', pathname)
 
   useEffect(() => {
-    if (navigationType !== 'POP') window.scrollTo(0, 0)
-  }, [key, navigationType])
+    if (pathname !== previousPath.current && navigationType !== 'POP') window.scrollTo(0, 0)
+    previousPath.current = pathname
+  }, [key, navigationType, pathname])
 
   useEffect(() => {
     const query = window.matchMedia('(max-width: 720px)')
@@ -106,6 +109,7 @@ export function Layout() {
             >
               <NavLink className="nav-item" to="/" end>Home</NavLink>
               <NavLink className="nav-item" to="/practice">Practice</NavLink>
+              <NavLink className="nav-item" to="/topics" state={currentPractice?.params}>Topics</NavLink>
               <NavLink className="nav-item" to="/about">About</NavLink>
               {isInitializing ? null : user ? (
                 <>

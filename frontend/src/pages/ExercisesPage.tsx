@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { ExerciseAccessNotice, ExerciseLockIcon } from '../components/ExerciseAccessNotice'
 import { api } from '../lib/api'
+import { topics } from '../lib/topics'
 import type { CefrLevel, ExerciseSummary } from '../types/api'
 
 const levels: Array<CefrLevel | 'All'> = ['All', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2']
@@ -15,8 +16,84 @@ const languageNames: Record<string, string> = {
 
 export function ExercisesPage() {
   const { sourceCode = 'bn', targetCode = 'en' } = useParams()
-  const { accessToken, isInitializing, user } = useAuth()
+  const { user, isInitializing } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [selectedLevel, setSelectedLevel] = useState<CefrLevel | 'All'>('All')
+  const [topicsOpen, setTopicsOpen] = useState(false)
+  const selectedTopics = [...new Set(searchParams.getAll('topic').filter(Boolean))].sort()
+
+  function updateTopics(slugs: string[]) {
+    const next = new URLSearchParams(searchParams)
+    next.delete('topic')
+    for (const slug of slugs) next.append('topic', slug)
+    setSearchParams(next, { replace: true })
+  }
+
+  const sourceLanguageName = languageNames[sourceCode] ?? sourceCode.toUpperCase()
+  const targetLanguageName = languageNames[targetCode] ?? targetCode.toUpperCase()
+  const filterKey = JSON.stringify([sourceCode, targetCode, user?.user_id, selectedLevel, selectedTopics])
+
+  return (
+    <section>
+      <div className="page-heading">
+        <div>
+          <Link className="back-link" to={user ? '/profile' : { pathname: '/practice', search: searchParams.toString() }}>
+            {user ? '← Language preferences' : '← Change languages'}
+          </Link>
+          <p className="eyebrow page-kicker">{sourceLanguageName} → {targetLanguageName}</p>
+          <h1>Exercises</h1>
+          <p className="heading-copy">Select an exercise to test your spoken translation under calibrated time limits.</p>
+          {!user && <p className="form-hint">Try the public samples, or sign in to unlock all exercises.</p>}
+        </div>
+        <div className="level-filter" aria-label="Filter by CEFR level">
+          {levels.map((level) => (
+            <button className={level === selectedLevel ? 'active' : ''} key={level} type="button" aria-pressed={level === selectedLevel} onClick={() => setSelectedLevel(level)}>{level}</button>
+          ))}
+        </div>
+      </div>
+      <div className="exercise-browser">
+        <aside className="topic-filter">
+          <button className="button secondary topic-filter-toggle" type="button" aria-expanded={topicsOpen} aria-controls="exercise-topic-filters" onClick={() => setTopicsOpen((open) => !open)}>
+            Topics{selectedTopics.length ? ` (${selectedTopics.length})` : ''}
+          </button>
+          <fieldset id="exercise-topic-filters" className={topicsOpen ? 'is-open' : undefined}>
+            <legend>Filter by topic</legend>
+            {selectedTopics.length > 0 && (
+              <button className="back-link topic-clear" type="button" onClick={() => updateTopics([])}>Clear topics</button>
+            )}
+            {topics.map((topic) => (
+              <label className="topic-option" key={topic.slug}>
+                <input
+                  type="checkbox"
+                  checked={selectedTopics.includes(topic.slug)}
+                  onChange={(event) => updateTopics(event.target.checked
+                    ? [...selectedTopics, topic.slug]
+                    : selectedTopics.filter((slug) => slug !== topic.slug))}
+                />
+                {topic.name}
+              </label>
+            ))}
+          </fieldset>
+        </aside>
+        <div className="exercise-browser-results">
+          {isInitializing ? <p className="status-message" role="status">Loading exercises…</p> : (
+            <ExerciseResults key={filterKey} sourceCode={sourceCode} targetCode={targetCode} level={selectedLevel} topicQuery={new URLSearchParams(selectedTopics.map((slug) => ['topic', slug])).toString()} clearTopics={() => updateTopics([])} />
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function ExerciseResults({ sourceCode, targetCode, level, topicQuery, clearTopics }: {
+  sourceCode: string
+  targetCode: string
+  level: CefrLevel | 'All'
+  topicQuery: string
+  clearTopics: () => void
+}) {
+  const { accessToken, user } = useAuth()
+  const selectedLevel = level === 'All' ? undefined : level
   const [exercises, setExercises] = useState<ExerciseSummary[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -25,14 +102,14 @@ export function ExercisesPage() {
   const [loadMoreError, setLoadMoreError] = useState('')
 
   useEffect(() => {
-    if (isInitializing) return
-
     let cancelled = false
-    api.getExercises(sourceCode, targetCode, accessToken, selectedLevel === 'All' ? undefined : selectedLevel, 0, 20)
+    const topics = new URLSearchParams(topicQuery).getAll('topic')
+    api.getExercises(sourceCode, targetCode, accessToken, selectedLevel, 0, 20, topics)
       .then((response) => {
         if (!cancelled) {
           setExercises(response.items)
           setTotal(response.total)
+          setError('')
         }
       })
       .catch((requestError: unknown) => {
@@ -40,7 +117,7 @@ export function ExercisesPage() {
       })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [accessToken, isInitializing, selectedLevel, sourceCode, targetCode])
+  }, [accessToken, selectedLevel, sourceCode, targetCode, topicQuery])
 
   async function handleLoadMore() {
     if (loadingMore || exercises.length >= total) return
@@ -51,9 +128,10 @@ export function ExercisesPage() {
         sourceCode,
         targetCode,
         accessToken,
-        selectedLevel === 'All' ? undefined : selectedLevel,
+        selectedLevel,
         exercises.length,
         20,
+        new URLSearchParams(topicQuery).getAll('topic'),
       )
       setExercises((prev) => [...prev, ...response.items])
       setTotal(response.total)
@@ -68,36 +146,16 @@ export function ExercisesPage() {
   const pendingIsLocked = pendingExercise !== null && !user
     && (pendingExercise.is_locked || !pendingExercise.is_public)
 
-  function selectLevel(level: CefrLevel | 'All') {
-    setLoading(true)
-    setError('')
-    setSelectedLevel(level)
-  }
-
-  const sourceLanguageName = languageNames[sourceCode] ?? sourceCode.toUpperCase()
-  const targetLanguageName = languageNames[targetCode] ?? targetCode.toUpperCase()
-
   return (
-    <section>
-      <div className="page-heading">
-        <div>
-          <Link className="back-link" to={user ? '/profile' : '/practice'}>
-            {user ? '← Language preferences' : '← Change languages'}
-          </Link>
-          <p className="eyebrow page-kicker">{sourceLanguageName} → {targetLanguageName}</p>
-          <h1>Exercises</h1>
-          <p className="heading-copy">Select an exercise to test your spoken translation under calibrated time limits.</p>
-          {!user && <p className="form-hint">Try the public samples, or sign in to unlock all exercises.</p>}
-        </div>
-        <div className="level-filter" aria-label="Filter by CEFR level">
-          {levels.map((level) => (
-            <button className={level === selectedLevel ? 'active' : ''} key={level} type="button" onClick={() => selectLevel(level)}>{level}</button>
-          ))}
-        </div>
-      </div>
-      {loading && <p className="status-message">Loading exercises…</p>}
+    <>
+      {loading && <p className="status-message" role="status">Loading exercises…</p>}
       {error && <p className="status-message error">{error}</p>}
-      {!loading && !error && exercises.length === 0 && <p className="status-message">No exercises are available at this level.</p>}
+      {!loading && !error && exercises.length === 0 && (
+        <div className="status-message">
+          No exercises match these filters for this language pair.
+          {topicQuery && <button className="back-link topic-clear" type="button" onClick={clearTopics}>Clear topics</button>}
+        </div>
+      )}
       <div className="exercise-list">
         {exercises.map((exercise) => {
           const isLocked = !user && (exercise.is_locked || !exercise.is_public)
@@ -198,6 +256,6 @@ export function ExercisesPage() {
           </div>
         </div>
       )}
-    </section>
+    </>
   )
 }

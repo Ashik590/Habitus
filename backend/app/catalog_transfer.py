@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from app.core.config import Settings
 from app.models.exercise import Exercise
 from app.models.language import Language
+from app.models.topic import Topic
 
 
 def catalog_exercise_title(data: dict, source_code: str, position: int, version: int) -> str:
@@ -37,8 +38,13 @@ async def transfer(args: argparse.Namespace) -> None:
                 languages = (await session.scalars(select(Language))).all()
                 codes = {language.language_id: language.code for language in languages}
                 exercises = (await session.scalars(select(Exercise))).all()
+                topics = {topic.topic_id: topic for topic in await session.scalars(select(Topic))}
                 payload = {
-                    "version": 2,
+                    "version": 3,
+                    "topics": [
+                        {"slug": topic.slug, "name": topic.name}
+                        for topic in topics.values()
+                    ],
                     "languages": [
                         {
                             "code": language.code,
@@ -54,6 +60,7 @@ async def transfer(args: argparse.Namespace) -> None:
                             "target_code": codes[exercise.target_language_id],
                             "level": exercise.level,
                             "title": exercise.title,
+                            "topic_slug": topics[exercise.topic_id].slug,
                             "source_text": exercise.source_text,
                             "preferred_solutions": exercise.preferred_solutions,
                             "time_limit_seconds": exercise.time_limit_seconds,
@@ -71,7 +78,7 @@ async def transfer(args: argparse.Namespace) -> None:
 
             payload = json.loads(Path(args.file).read_text(encoding="utf-8"))
             version = payload.get("version")
-            if version not in (1, 2):
+            if version not in (1, 2, 3):
                 raise ValueError("Unsupported catalog version.")
             if await session.scalar(select(func.count()).select_from(Exercise)):
                 raise ValueError("Import requires an empty exercise table; no data was changed.")
@@ -91,17 +98,29 @@ async def transfer(args: argparse.Namespace) -> None:
                     language = Language(**data)
                     session.add(language)
                     existing[language.code] = language
+            topics_by_slug = {topic.slug: topic for topic in await session.scalars(select(Topic))}
+            if version == 3:
+                for data in payload["topics"]:
+                    slug = data["slug"]
+                    if slug not in topics_by_slug:
+                        topic = Topic(slug=slug, name=data["name"])
+                        session.add(topic)
+                        topics_by_slug[slug] = topic
             await session.flush()
             for position, data in enumerate(payload["exercises"], start=1):
                 values = dict(data)
                 source_code = values.pop("source_code")
                 target_code = values.pop("target_code")
+                topic_slug = values.pop("topic_slug") if version == 3 else "others"
+                if topic_slug not in topics_by_slug:
+                    raise ValueError(f"Exercise {position} references an unknown topic: {topic_slug!r}.")
                 values["title"] = catalog_exercise_title(data, source_code, position, version)
                 # Older exports lack access flags; keep those exercises locked.
                 values.setdefault("is_public", False)
                 session.add(Exercise(
                     source_language_id=existing[source_code].language_id,
                     target_language_id=existing[target_code].language_id,
+                    topic_id=topics_by_slug[topic_slug].topic_id,
                     **values,
                 ))
             await session.commit()

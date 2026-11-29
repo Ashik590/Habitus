@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 from fastapi import HTTPException
+from sqlalchemy.dialects import postgresql
 
 from app.api.routes import evaluations, exercises
 from app.models.exercise import Exercise
@@ -71,6 +72,24 @@ class ExerciseAccessTests(unittest.IsolatedAsyncioTestCase):
                 self.assertNotIn("PRIVATE_SOLUTION_SENTINEL", payload)
                 self.assertNotIn("source_text", payload)
                 self.assertNotIn("preferred_solutions", payload)
+
+    async def test_topic_and_level_filters_apply_to_results_and_pagination_count(self):
+        self.session.execute.return_value = SimpleNamespace(all=lambda: [])
+        self.session.scalar.return_value = 3
+        topics = ["travel", "restaurants-cafes"]
+        with patch.object(exercises, "resolve_language_pair", return_value=(self.source, self.target)):
+            response = await exercises.list_exercises(
+                "bn", "en", self.session, None, "A2", 20, 20, topic=topics,
+            )
+
+        self.assertEqual(response.total, 3)
+        self.assertEqual(response.items, [])
+        for call in (self.session.execute.await_args, self.session.scalar.await_args):
+            query = call.args[0].compile(dialect=postgresql.dialect())
+            self.assertIn("exercises.topic_id IN (SELECT topics.topic_id", str(query))
+            self.assertIn("exercises.level =", str(query))
+            self.assertIn(topics, query.params.values())
+            self.assertIn("A2", query.params.values())
 
     async def test_guest_can_open_public_exercise(self):
         self.session.scalar.return_value = self.exercise(True)

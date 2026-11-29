@@ -137,9 +137,11 @@ export const api = {
     level?: CefrLevel,
     offset = 0,
     limit = 20,
+    topics: readonly string[] = [],
   ) => {
     const params = new URLSearchParams()
     if (level) params.append('level', level)
+    for (const topic of topics) params.append('topic', topic)
     if (offset > 0) params.append('offset', String(offset))
     if (limit !== 20) params.append('limit', String(limit))
     const query = params.toString() ? `?${params.toString()}` : ''

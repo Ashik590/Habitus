@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { api } from '../lib/api'
 import type { Language } from '../types/api'
@@ -39,6 +39,7 @@ function LanguagePicker({ eyebrow, title, value, languages, onChange }: Language
 
 export function LanguagesPage() {
   const navigate = useNavigate()
+  const { search } = useLocation()
   const { user, isInitializing } = useAuth()
   const [languages, setLanguages] = useState<Language[]>([])
   const [guestSourceCode, setGuestSourceCode] = useState('bn')
@@ -63,13 +64,13 @@ export function LanguagesPage() {
 
   if (isInitializing) return <p className="status-message">Loading your practice preferences…</p>
   if (user) {
-    return <Navigate to={`/practice/${user.native_language.code}/${user.target_language.code}/exercises`} replace />
+    return <Navigate to={`/practice/${user.native_language.code}/${user.target_language.code}/exercises${search}`} replace />
   }
 
   function beginPractice(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!sourceCode || !selectedTargetCode || sourceCode === selectedTargetCode) return
-    navigate(`/practice/${sourceCode}/${selectedTargetCode}/exercises`)
+    navigate(`/practice/${sourceCode}/${selectedTargetCode}/exercises${search}`)
   }
 
   return (

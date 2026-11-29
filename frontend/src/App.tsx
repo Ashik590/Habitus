@@ -10,6 +10,7 @@ import { LanguagesPage } from './pages/LanguagesPage'
 import { LoginPage } from './pages/LoginPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { RegisterPage } from './pages/RegisterPage'
+import { TopicsPage } from './pages/TopicsPage'
 
 export default function App() {
   return (
@@ -17,6 +18,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="about" element={<AboutPage />} />
+        <Route path="topics" element={<TopicsPage />} />
         <Route path="practice" element={<LanguagesPage />} />
         <Route path="practice/:sourceCode/:targetCode/exercises" element={<ExercisesPage />} />
         <Route path="practice/:sourceCode/:targetCode/exercises/:exerciseId" element={<ExercisePage />} />
