@@ -255,12 +255,15 @@ export function HomePage() {
         <div className="home-language-action">
           {activeLanguage && (
             <div className="home-current-language">
-              <span>Your practice language</span>
-              <strong>{activeLanguage}</strong>
+              <span className="home-language-monogram" aria-hidden="true">{user?.target_language.code.toUpperCase()}</span>
+              <div className="home-current-language-name">
+                <span>Practice language</span>
+                <strong>{activeLanguage}</strong>
+              </div>
             </div>
           )}
           <Link className="button" to="/practice">
-            {activeLanguage ? 'Open your exercises' : 'Choose a language'} <span aria-hidden="true">→</span>
+            {activeLanguage ? 'Continue practising' : 'Choose a language'} <span aria-hidden="true">→</span>
           </Link>
         </div>
       </section>

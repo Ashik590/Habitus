@@ -376,26 +376,37 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
 .home-languages {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(340px, .85fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, .8fr);
   align-items: center;
-  gap: clamp(36px, 7vw, 88px);
+  gap: clamp(28px, 5vw, 64px);
   overflow: hidden;
   margin-bottom: clamp(72px, 9vw, 132px);
-  padding: clamp(34px, 5vw, 64px);
-  border: 1px solid #d9bbc4;
-  border-radius: 26px;
-  background: linear-gradient(135deg, #ead5db 0%, #f1e2e1 100%);
-  box-shadow: 0 20px 50px rgba(94, 46, 61, .09);
+  padding: clamp(28px, 4vw, 48px);
+  border: 1px solid var(--rose-border);
+  border-radius: 24px;
+  background:
+    linear-gradient(110deg, rgb(250 237 240 / 96%), rgb(250 237 240 / 75%)),
+    url("./assets/botanical-pattern.svg") right center / 560px 160px repeat,
+    var(--rose-soft);
+  box-shadow: 0 12px 32px rgb(94 46 61 / 5%);
 }
-.home-languages::after { content: ""; position: absolute; right: -70px; bottom: -110px; width: 270px; height: 270px; border: 1px solid rgba(148, 59, 86, .15); border-radius: 50%; box-shadow: 0 0 0 34px rgba(255, 253, 251, .14), 0 0 0 70px rgba(255, 253, 251, .1); pointer-events: none; }
 .home-language-copy, .home-language-action { position: relative; z-index: 1; }
-.home-languages .eyebrow { margin-bottom: 12px; color: var(--rose); }
-.home-languages h2 { max-width: 9em; }
-.home-languages .home-language-copy > p:last-child { max-width: 590px; margin-top: 16px; color: var(--ink-secondary); font-size: 1rem; line-height: 1.7; }
-.home-language-action { display: grid; gap: 20px; }
-.home-current-language { display: grid; gap: 5px; padding: 17px 18px; border: 1px solid var(--rose-border); border-radius: 15px; background: var(--surface); box-shadow: var(--shadow-sm); }
-.home-current-language span { color: var(--muted); font-size: .68rem; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
-.home-current-language strong { color: var(--ink); font-family: var(--font-serif); font-size: 1.4rem; font-weight: 650; }
+.home-languages h2 { max-width: 16ch; color: var(--rose-deep); font-size: clamp(1.9rem, 3.3vw, 2.75rem); line-height: 1.12; }
+.home-languages .home-language-copy > p:last-child { max-width: 46ch; margin: 16px 0 0; color: var(--muted); font-size: .9rem; line-height: 1.75; }
+.home-language-action {
+  display: grid;
+  gap: 20px;
+  padding: 22px;
+  border: 1px solid var(--rose-border);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.home-current-language { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.home-language-monogram { display: grid; place-items: center; flex: 0 0 48px; height: 48px; border-radius: 12px; color: var(--rose); background: var(--rose-soft); font-family: var(--font-mono); font-size: .95rem; font-weight: 650; }
+.home-current-language-name { display: grid; gap: 5px; min-width: 0; }
+.home-current-language-name span { color: var(--muted); font-size: .73rem; }
+.home-current-language strong { color: var(--ink); font-family: var(--font-serif); font-size: 1.6rem; font-weight: 550; line-height: 1.1; overflow-wrap: anywhere; }
 .home-language-action .button { width: 100%; min-height: 48px; gap: 10px; }
 
 /* Footer */
