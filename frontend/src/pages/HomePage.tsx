@@ -1,4 +1,7 @@
 import { Link } from 'react-router-dom'
+import readIllustration from '../assets/practice-step-read.webp'
+import recordIllustration from '../assets/practice-step-record.webp'
+import reviewIllustration from '../assets/practice-step-review.webp'
 import { useAuth } from '../auth/useAuth'
 import { ExerciseLockIcon } from '../components/ExerciseAccessNotice'
 import { TopicIllustration } from '../components/TopicIllustration'
@@ -127,16 +130,25 @@ export function HomePage() {
         </div>
         <ol className="home-steps">
           <li>
-            <h3>Read a familiar prompt</h3>
-            <p>Pick a topic and level, then read the Bangla prompt.</p>
+            <img src={readIllustration} alt="" width="640" height="427" loading="lazy" decoding="async" />
+            <div className="home-step-copy">
+              <h3>Read the prompt</h3>
+              <p>Select a topic and A1–C2 level, then read the Bangla sentence you’ll translate.</p>
+            </div>
           </li>
           <li>
-            <h3>Translate it out loud</h3>
-            <p>Record your answer before the timer runs out.</p>
+            <img src={recordIllustration} alt="" width="640" height="427" loading="lazy" decoding="async" />
+            <div className="home-step-copy">
+              <h3>Say it out loud</h3>
+              <p>Tap Record Answer, say your translation, then tap Finish &amp; Submit Answer before time runs out.</p>
+            </div>
           </li>
           <li>
-            <h3>Learn from the feedback</h3>
-            <p>Review what the app heard, check your four skill scores, and try the exercise again.</p>
+            <img src={reviewIllustration} alt="" width="640" height="427" loading="lazy" decoding="async" />
+            <div className="home-step-copy">
+              <h3>Review your feedback</h3>
+              <p>Check your detected speech and four metric scores. Open the feedback to see what to improve.</p>
+            </div>
           </li>
         </ol>
       </section>
