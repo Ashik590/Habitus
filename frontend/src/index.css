@@ -723,6 +723,41 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
 .saved-result-source strong:lang(bn) { font-family: var(--font-bengali); }
 .saved-result .recognized-answer .form-hint { margin: 0; }
 .saved-result .saved-result-note { margin-top: 20px; }
+.saved-result-accordion {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.saved-result-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 54px;
+  padding: 16px 20px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: .92rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease;
+}
+.saved-result-toggle:hover, .saved-result-toggle[aria-expanded="true"] {
+  background: var(--rose-soft);
+  color: var(--rose-deep);
+}
+.saved-result-accordion .feedback-box, .saved-result-accordion .translations {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.saved-result-accordion h2 { display: none; }
 
 .exercise-history { min-width: 0; }
 .exercise-history .history-intro { margin: 0 0 20px; }

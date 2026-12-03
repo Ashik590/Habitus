@@ -16,17 +16,15 @@ function ResultDisclosure({ label, children }: { label: string; children: ReactN
   const [open, setOpen] = useState(false)
   const id = useId()
   return (
-    <>
-      <div className="button-row action-footer">
-        <button className="button secondary result-toggle" type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)}>
-          {open ? 'Hide' : 'View'} {label}
+    <div className="saved-result-accordion">
+        <button className="saved-result-toggle result-toggle" type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)}>
+          {label}
           <span className="result-toggle-chevron" aria-hidden="true" />
         </button>
-      </div>
       <div id={id} className={`result-disclosure${open ? ' is-open' : ''}`} aria-hidden={!open} inert={!open}>
         <div className="result-disclosure-content">{children}</div>
       </div>
-    </>
+    </div>
   )
 }
 
@@ -100,7 +98,7 @@ function SavedResult({ result, sourceCode, targetCode, exercisePath, listPath, l
         <div className="score-grid">
           {metrics.map(([metric, label]) => <div key={metric}><span>{label}</span><strong>{result[metric]}</strong></div>)}
         </div>
-        <ResultDisclosure label="feedback">
+        <ResultDisclosure label="Feedback">
           <div className="feedback-box">
             <h2>Feedback</h2>
             {result.feedback === null ? <p>Feedback was not saved with this older result.</p>
@@ -108,13 +106,13 @@ function SavedResult({ result, sourceCode, targetCode, exercisePath, listPath, l
                 : <p>No significant problems detected.</p>}
           </div>
         </ResultDisclosure>
-        <ResultDisclosure label="preferred solutions">
+        <ResultDisclosure label="Preferred solutions">
           <div className="translations">
             <h2>Preferred solutions</h2>
             {result.preferred_solutions.length ? <ul lang={targetCode}>{result.preferred_solutions.map((item, index) => <li key={index}>{item}</li>)}</ul> : <p>No preferred solutions have been added for this exercise.</p>}
           </div>
         </ResultDisclosure>
-        {exercisePath && <p className="form-hint saved-result-note">Only your latest valid result is kept. Completing this exercise again replaces it.</p>}
+        {exercisePath && <p className="form-hint saved-result-note">Your next completed attempt replaces this saved result.</p>}
         <div className="button-row action-footer">
           {exercisePath && <Link className="button" to={exercisePath}>Practise again</Link>}
           <Link className="button secondary" to={listPath}>{listLabel}</Link>
