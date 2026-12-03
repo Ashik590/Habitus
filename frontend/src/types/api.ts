@@ -46,6 +46,10 @@ export interface Exercise extends ExerciseSummary {
   source_text: string
 }
 
+export interface ExerciseStudy extends Pick<Exercise, 'exercise_id' | 'title' | 'level' | 'source_text' | 'time_limit_seconds'> {
+  preferred_solutions: string[]
+}
+
 export interface ExerciseListResponse {
   items: ExerciseSummary[]
   total: number

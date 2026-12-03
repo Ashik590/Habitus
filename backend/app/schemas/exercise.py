@@ -23,6 +23,15 @@ class ExercisePublic(ExerciseSummary):
     source_text: str
 
 
+class ExerciseStudy(BaseModel):
+    exercise_id: int
+    title: str
+    level: CEFRLevel
+    source_text: str
+    preferred_solutions: list[str]
+    time_limit_seconds: int
+
+
 class ExerciseListResponse(BaseModel):
     items: list[ExerciseSummary]
     total: int

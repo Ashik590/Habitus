@@ -11,7 +11,7 @@ from app.models.language import Language
 from app.models.topic import Topic
 from app.models.user import User
 from app.models.user_exercise import UserExercise
-from app.schemas.exercise import CEFRLevel, ExerciseListResponse, ExercisePublic, ExerciseSummary
+from app.schemas.exercise import CEFRLevel, ExerciseListResponse, ExercisePublic, ExerciseStudy, ExerciseSummary
 
 
 router = APIRouter(
@@ -136,14 +136,13 @@ async def list_exercises(
     )
 
 
-@router.get("/{exercise_id}", response_model=ExercisePublic)
-async def get_exercise(
+async def load_accessible_exercise(
     source_code: str,
     target_code: str,
     exercise_id: int,
-    session: AsyncSession = Depends(get_database_session),
-    current_user: User | None = Depends(get_optional_current_user),
-) -> ExercisePublic:
+    session: AsyncSession,
+    current_user: User | None,
+) -> Exercise:
     source, target = await resolve_language_pair(session, source_code, target_code)
     enforce_native_language(current_user, source)
     exercise = await session.scalar(
@@ -161,6 +160,41 @@ async def get_exercise(
         )
 
     enforce_exercise_access(current_user, exercise)
+    return exercise
+
+
+@router.get("/{exercise_id}/study", response_model=ExerciseStudy)
+async def study_exercise(
+    source_code: str,
+    target_code: str,
+    exercise_id: int,
+    session: AsyncSession = Depends(get_database_session),
+    current_user: User | None = Depends(get_optional_current_user),
+) -> ExerciseStudy:
+    exercise = await load_accessible_exercise(
+        source_code, target_code, exercise_id, session, current_user,
+    )
+    return ExerciseStudy(
+        exercise_id=exercise.exercise_id,
+        title=exercise.title,
+        level=exercise.level,
+        source_text=exercise.source_text,
+        preferred_solutions=exercise.preferred_solutions,
+        time_limit_seconds=exercise.time_limit_seconds,
+    )
+
+
+@router.get("/{exercise_id}", response_model=ExercisePublic)
+async def get_exercise(
+    source_code: str,
+    target_code: str,
+    exercise_id: int,
+    session: AsyncSession = Depends(get_database_session),
+    current_user: User | None = Depends(get_optional_current_user),
+) -> ExercisePublic:
+    exercise = await load_accessible_exercise(
+        source_code, target_code, exercise_id, session, current_user,
+    )
 
     overall_score = None
     if current_user is not None:

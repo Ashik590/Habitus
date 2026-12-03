@@ -4,6 +4,7 @@ import { Layout } from './components/Layout'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { AboutPage } from './pages/AboutPage'
 import { ExercisePage } from './pages/ExercisePage'
+import { ExerciseStudyPage } from './pages/ExerciseStudyPage'
 import { ExerciseResultPage } from './pages/ExerciseResultPage'
 import { ExercisesPage } from './pages/ExercisesPage'
 import { HomePage } from './pages/HomePage'
@@ -38,6 +39,7 @@ export default function App() {
         <Route path="practice/:sourceCode/:targetCode/exercises" element={<BengaliPracticeRoutes />}>
           <Route index element={<ExercisesPage />} />
           <Route path=":exerciseId" element={<ExercisePage />} />
+          <Route path=":exerciseId/study" element={<ExerciseStudyPage />} />
         </Route>
         <Route path="languages" element={<Navigate to="/practice" replace />} />
         <Route path="login" element={<LoginPage />} />

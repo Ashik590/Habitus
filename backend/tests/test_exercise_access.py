@@ -44,6 +44,39 @@ class ExerciseAccessTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(exercises, "resolve_language_pair", return_value=(self.source, self.target)):
             return await exercises.get_exercise("bn", "en", 10, self.session, current_user)
 
+    async def study(self, current_user=None):
+        with patch.object(exercises, "resolve_language_pair", return_value=(self.source, self.target)):
+            return await exercises.study_exercise("bn", "en", 10, self.session, current_user)
+
+    async def test_study_does_not_require_a_previous_attempt(self):
+        for current_user, is_public in ((None, True), (self.user, False)):
+            with self.subTest(authenticated=current_user is not None):
+                self.session.scalar.reset_mock()
+                self.session.scalar.return_value = self.exercise(is_public)
+                response = await self.study(current_user)
+                self.assertEqual(response.source_text, "PRIVATE_PROMPT_SENTINEL")
+                self.assertEqual(response.preferred_solutions, ["PRIVATE_SOLUTION_SENTINEL"])
+                # No query for completion or stored scores is required.
+                self.session.scalar.assert_awaited_once()
+                self.session.execute.assert_not_awaited()
+
+    async def test_guest_cannot_study_locked_exercise(self):
+        self.session.scalar.return_value = self.exercise(False)
+        with self.assertRaises(HTTPException) as failure:
+            await self.study()
+        self.assertEqual(failure.exception.status_code, 401)
+        self.assertNotIn("PRIVATE_SOLUTION_SENTINEL", failure.exception.detail)
+
+    async def test_study_rejects_missing_exercises_and_wrong_native_language(self):
+        self.session.scalar.return_value = None
+        with self.assertRaises(HTTPException) as missing:
+            await self.study()
+        self.assertEqual(missing.exception.status_code, 404)
+        wrong_source_user = SimpleNamespace(user_id=uuid4(), native_language_id=2)
+        with self.assertRaises(HTTPException) as forbidden:
+            await self.study(wrong_source_user)
+        self.assertEqual(forbidden.exception.status_code, 403)
+
     async def submit(self, current_user=None):
         with patch.object(evaluations, "resolve_language_pair", return_value=(self.source, self.target)):
             return await evaluations.evaluate_exercise(

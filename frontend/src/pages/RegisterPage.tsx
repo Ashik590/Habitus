@@ -24,7 +24,7 @@ export function RegisterPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const entry = location.state as { from?: string } | null
-  const requestedLanguage = entry?.from?.match(/^\/practice\/bn\/([^/]+)\/exercises\/\d+$/)?.[1]
+  const requestedLanguage = entry?.from?.match(/^\/practice\/bn\/([^/]+)\/exercises\/\d+(?:\/study)?$/)?.[1]
   const [name, setName] = useState('')
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')

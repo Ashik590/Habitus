@@ -21,7 +21,7 @@ export function LoginPage() {
     try {
       const account = await login(username.trim(), password)
       const from = registration?.from
-      const requestedPair = from?.match(/^\/practice\/([^/]+)\/([^/]+)\/exercises(?:\/\d+)?$/)
+      const requestedPair = from?.match(/^\/practice\/([^/]+)\/([^/]+)\/exercises(?:\/\d+(?:\/study|\/result)?)?$/)
       const destination = requestedPair && (!hasBengaliPractice(account) || requestedPair[1] !== BENGALI_CODE || requestedPair[2] === BENGALI_CODE)
         ? '/practice'
         : from?.startsWith('/') && !from.startsWith('//') ? from : '/practice'

@@ -253,7 +253,7 @@ function ExerciseResults({ sourceCode, targetCode, level, topicQuery, clearTopic
 
       {pendingExercise && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-          <div className="modal-card">
+          <div className="modal-card exercise-modal">
             {pendingIsLocked ? (
               <>
                 <ExerciseAccessNotice
@@ -279,13 +279,20 @@ function ExerciseResults({ sourceCode, targetCode, level, topicQuery, clearTopic
                     Once you begin, the <strong>{pendingExercise.time_limit_seconds}-second countdown</strong> starts immediately.
                   </p>
                   <p className="modal-hint">
-                    Formulate your translation and record your answer before the clock reaches zero. The prompt will disappear when the timer ends.
+                    Submit your spoken translation before the clock reaches zero, or study the question and preferred solutions first.
                   </p>
                 </div>
                 <div className="modal-actions">
                   <button className="button secondary" type="button" onClick={() => setPendingExercise(null)}>
                     Cancel
                   </button>
+                  <Link
+                    className="button secondary"
+                    to={`/practice/${sourceCode}/${targetCode}/exercises/${pendingExercise.exercise_id}/study`}
+                    onClick={() => setPendingExercise(null)}
+                  >
+                    Study exercise
+                  </Link>
                   {user && pendingExercise.completed && (
                     <Link
                       className="button"
