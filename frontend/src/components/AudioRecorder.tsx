@@ -50,6 +50,7 @@ export function AudioRecorder({
   const startedAtRef = useRef<number>(Date.now())
   const mountedRef = useRef(false)
   const pendingRecordingRef = useRef<Blob | null>(null)
+  const submissionRequestedRef = useRef(false)
 
   function updateStatus(newStatus: RecorderStatus) {
     statusRef.current = newStatus
@@ -73,6 +74,32 @@ export function AudioRecorder({
     streamRef.current = null
   }
 
+  function discardRecording() {
+    submissionRequestedRef.current = false
+    const recorder = recorderRef.current
+    recorderRef.current = null
+    if (recorder) {
+      recorder.onstop = null
+      recorder.ondataavailable = null
+      if (recorder.state !== 'inactive') recorder.stop()
+    }
+    releaseMicrophone()
+  }
+
+  function expireSession() {
+    clearTimer()
+    discardRecording()
+    pendingRecordingRef.current = null
+    setCanRetryEvaluation(false)
+    setRemainingSeconds(0)
+    setError('Time ran out before you submitted your answer. Please record a new attempt.')
+    updateStatus('expired')
+  }
+
+  function hasTimeExpired() {
+    return Date.now() - startedAtRef.current >= timeLimitSeconds * 1000
+  }
+
   function startSessionTimer() {
     clearTimer()
     startedAtRef.current = Date.now()
@@ -84,46 +111,18 @@ export function AudioRecorder({
       setRemainingSeconds(remaining)
 
       if (remaining === 0) {
-        clearTimer()
-        if (statusRef.current === 'recording') {
-          stopRecording()
-        } else if (statusRef.current === 'active' || statusRef.current === 'requesting') {
-          releaseMicrophone()
-          updateStatus('expired')
-        }
+        expireSession()
       }
     }, 200)
   }
 
   useEffect(() => {
     mountedRef.current = true
-    clearTimer()
-    startedAtRef.current = Date.now()
-    intervalRef.current = window.setInterval(() => {
-      const elapsed = (Date.now() - startedAtRef.current) / 1000
-      const remaining = Math.max(0, Math.ceil(timeLimitSeconds - elapsed))
-      setRemainingSeconds(remaining)
-
-      if (remaining === 0) {
-        clearTimer()
-        if (statusRef.current === 'recording') {
-          stopRecording()
-        } else if (statusRef.current === 'active' || statusRef.current === 'requesting') {
-          releaseMicrophone()
-          updateStatus('expired')
-        }
-      }
-    }, 200)
+    startSessionTimer()
     return () => {
       mountedRef.current = false
       clearTimer()
-      if (recorderRef.current) {
-        // Navigation/unmount cancels the session instead of submitting it.
-        recorderRef.current.onstop = null
-        recorderRef.current.ondataavailable = null
-        if (recorderRef.current.state !== 'inactive') recorderRef.current.stop()
-      }
-      releaseMicrophone()
+      discardRecording()
       pendingRecordingRef.current = null
     }
     // The recorder is remounted for each exercise. Re-running this effect for
@@ -168,14 +167,24 @@ export function AudioRecorder({
     }
   }
 
-  function stopRecording() {
-    clearTimer()
-    if (recorderRef.current?.state === 'recording') {
-      recorderRef.current.stop()
+  function submitRecording() {
+    const recorder = recorderRef.current
+    if (statusRef.current !== 'recording' || recorder?.state !== 'recording' || submissionRequestedRef.current) return
+    if (hasTimeExpired()) {
+      expireSession()
+      return
     }
+    submissionRequestedRef.current = true
+    clearTimer()
+    recorder.stop()
   }
 
   async function startRecording() {
+    if (statusRef.current !== 'active') return
+    if (hasTimeExpired()) {
+      expireSession()
+      return
+    }
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
       setError('Audio recording is not supported by this browser.')
       return
@@ -193,17 +202,29 @@ export function AudioRecorder({
         stream.getTracks().forEach((track) => track.stop())
         return
       }
+      if (hasTimeExpired()) {
+        stream.getTracks().forEach((track) => track.stop())
+        expireSession()
+        return
+      }
       streamRef.current = stream
       const mimeType = chooseMimeType()
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
       const chunks: BlobPart[] = []
       recorderRef.current = recorder
+      submissionRequestedRef.current = false
 
       recorder.ondataavailable = (event) => {
         if (event.data.size > 0) chunks.push(event.data)
       }
 
       recorder.onstop = () => {
+        if (!mountedRef.current || recorderRef.current !== recorder) return
+        if (!submissionRequestedRef.current) {
+          expireSession()
+          return
+        }
+        submissionRequestedRef.current = false
         const audio = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' })
         recorderRef.current = null
         releaseMicrophone()
@@ -220,7 +241,12 @@ export function AudioRecorder({
       recorder.start(250)
       updateStatus('recording')
     } catch (recordingError) {
-      releaseMicrophone()
+      if (!mountedRef.current || statusRef.current !== 'requesting') return
+      if (hasTimeExpired()) {
+        expireSession()
+        return
+      }
+      discardRecording()
       setError(
         recordingError instanceof DOMException && recordingError.name === 'NotAllowedError'
           ? 'Microphone permission was denied.'
@@ -232,7 +258,7 @@ export function AudioRecorder({
 
   function handleReset() {
     clearTimer()
-    releaseMicrophone()
+    discardRecording()
     pendingRecordingRef.current = null
     setCanRetryEvaluation(false)
     setError('')
@@ -284,7 +310,7 @@ export function AudioRecorder({
       )}
 
       {status === 'recording' && (
-        <button className="record-button recording" type="button" onClick={stopRecording}>
+        <button className="record-button recording" type="button" onClick={submitRecording}>
           <span /> Finish & Submit Answer
         </button>
       )}
@@ -319,7 +345,7 @@ export function AudioRecorder({
               ? canRetryEvaluation ? 'Evaluation temporarily unavailable' : 'Evaluation unsuccessful'
               : 'Time Expired'}</h2>
             {status === 'failed' && <p className="evaluation-apology">Sorry for the interruption.</p>}
-            <p>{error || 'The countdown reached zero before an answer was recorded.'}</p>
+            <p>{error || 'Time ran out before you submitted your answer. Please record a new attempt.'}</p>
             {canRetryEvaluation && (
               <div className="recovery-recording-note">
                 <strong>Your recording is ready to resubmit</strong>

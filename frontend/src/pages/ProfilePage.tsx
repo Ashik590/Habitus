@@ -247,7 +247,7 @@ export function ProfilePage() {
         <aside className="profile-sidebar">
           <div className="personal-info-card">
             <div className="personal-hero">
-              <div className="user-avatar" aria-hidden="true">
+              <div className={hasCustomProfilePicture ? 'user-avatar' : 'user-avatar user-avatar-default'} aria-hidden="true">
                 <img src={profilePictureUrl} alt="" />
               </div>
               <div>
