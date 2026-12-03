@@ -61,6 +61,7 @@ class SavedEvaluationResponse(BaseModel):
     source_text: str
     time_limit_seconds: int
     preferred_solutions: list[str]
+    preferred_solution_levels: dict[str, CEFRLevel] | None = None
     recognized_translation: str | None
     feedback: list[str] | None
     completed_at: datetime | None

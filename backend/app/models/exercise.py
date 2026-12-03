@@ -1,3 +1,5 @@
+from typing import NotRequired, TypedDict
+
 from sqlalchemy import (
     BigInteger,
     Boolean,
@@ -11,10 +13,15 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+
+
+class ExerciseSolution(TypedDict):
+    text: str
+    level: NotRequired[str | None]
 
 
 class Exercise(Base):
@@ -28,10 +35,7 @@ class Exercise(Base):
             "time_limit_seconds > 0",
             name="ck_exercises_positive_time_limit",
         ),
-        CheckConstraint(
-            "cardinality(preferred_solutions) > 0",
-            name="ck_exercises_has_preferred_solution",
-        ),
+        CheckConstraint("valid_exercise_solutions(solutions)", name="ck_exercises_solutions"),
         CheckConstraint(
             "source_language_id <> target_language_id",
             name="ck_exercises_different_languages",
@@ -73,7 +77,7 @@ class Exercise(Base):
     )
     title: Mapped[str] = mapped_column(String(30))
     source_text: Mapped[str] = mapped_column(Text)
-    preferred_solutions: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    solutions: Mapped[list[ExerciseSolution]] = mapped_column(JSONB())
     time_limit_seconds: Mapped[int]
     is_public: Mapped[bool] = mapped_column(
         Boolean,
@@ -98,3 +102,15 @@ class Exercise(Base):
         foreign_keys=[target_language_id],
         back_populates="target_exercises",
     )
+
+    @property
+    def preferred_solutions(self) -> list[str]:
+        return [solution["text"] for solution in self.solutions]
+
+    @property
+    def preferred_solution_levels(self) -> dict[str, str] | None:
+        labels = {}
+        for solution in self.solutions:
+            if level := solution.get("level"):
+                labels[solution["text"]] = level
+        return labels or None

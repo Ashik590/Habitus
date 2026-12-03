@@ -93,7 +93,14 @@ SET topic_id = (SELECT topic_id FROM topics WHERE slug = 'travel')
 WHERE exercise_id = 42;
 ```
 
-Version 3 catalog exports include topic names and assignments by slug.
+Catalog exports since version 3 include topic names and assignments by slug.
+Version 5 stores preferred translations and optional CEFR labels together in
+the `solutions` column. Each entry has a `text` field and may include a
+`level` field, for example `[{"text": "I go to school.", "level": "A1"}]`.
+Each level can have up to two distinct translations. A solution can use any
+CEFR level independently of the exercise level, or be left unlabelled.
+Older catalog exports can still be imported. Their original
+translations and any labels are converted into the new format.
 Version 1 and 2 imports assign exercises to Others.
 
 ## Saved exercise results

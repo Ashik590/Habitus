@@ -36,7 +36,7 @@ class ExerciseAccessTests(unittest.IsolatedAsyncioTestCase):
         return Exercise(
             exercise_id=10, source_language_id=1, target_language_id=2,
             level="A1", title="স্কুলের দিন", source_text="PRIVATE_PROMPT_SENTINEL",
-            preferred_solutions=["PRIVATE_SOLUTION_SENTINEL"],
+            solutions=[{"text": "PRIVATE_SOLUTION_SENTINEL"}],
             time_limit_seconds=10, is_public=is_public, is_active=True,
         )
 
@@ -66,6 +66,20 @@ class ExerciseAccessTests(unittest.IsolatedAsyncioTestCase):
             await self.study()
         self.assertEqual(failure.exception.status_code, 401)
         self.assertNotIn("PRIVATE_SOLUTION_SENTINEL", failure.exception.detail)
+
+    async def test_study_returns_curated_cefr_labels_alongside_existing_solutions(self):
+        exercise = self.exercise(True)
+        exercise.level = "A2"
+        exercise.solutions = [
+            {"text": "I go to school.", "level": "A1"},
+            {"text": "I attend school.", "level": "A2"},
+            {"text": "I walk to school."},
+        ]
+        self.session.scalar.return_value = exercise
+
+        response = await self.study()
+        self.assertEqual(response.preferred_solutions, ["I go to school.", "I attend school.", "I walk to school."])
+        self.assertEqual(response.preferred_solution_levels, {"I go to school.": "A1", "I attend school.": "A2"})
 
     async def test_study_rejects_missing_exercises_and_wrong_native_language(self):
         self.session.scalar.return_value = None

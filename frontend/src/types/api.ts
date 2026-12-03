@@ -48,6 +48,7 @@ export interface Exercise extends ExerciseSummary {
 
 export interface ExerciseStudy extends Pick<Exercise, 'exercise_id' | 'title' | 'level' | 'source_text' | 'time_limit_seconds'> {
   preferred_solutions: string[]
+  preferred_solution_levels?: Record<string, CefrLevel> | null
 }
 
 export interface ExerciseListResponse {
@@ -100,6 +101,7 @@ export interface SavedEvaluation {
   source_text: string
   time_limit_seconds: number
   preferred_solutions: string[]
+  preferred_solution_levels?: Record<string, CefrLevel> | null
   recognized_translation: string | null
   feedback: string[] | null
   completed_at: string | null

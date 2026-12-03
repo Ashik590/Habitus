@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { ExerciseAccessNotice } from '../components/ExerciseAccessNotice'
+import { PreferredSolutions } from '../components/PreferredSolutions'
 import { api, ApiError } from '../lib/api'
 import type { ExerciseStudy } from '../types/api'
 
@@ -99,9 +100,7 @@ function StudyContent({ exercise, sourceCode, targetCode, listPath, practicePath
         >
           <div className="result-disclosure-content">
             <div className="translations">
-              <ul lang={targetCode}>
-                {exercise.preferred_solutions.map((solution, index) => <li key={index}>{solution}</li>)}
-              </ul>
+              <PreferredSolutions solutions={exercise.preferred_solutions} solutionLevels={exercise.preferred_solution_levels} language={targetCode} />
             </div>
           </div>
         </div>

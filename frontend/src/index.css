@@ -862,6 +862,9 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
 }
 .translations ul { margin: 0; padding-left: 20px; color: var(--muted); }
 .translations li + li { margin-top: 8px; }
+.preferred-solution-groups { display: grid; gap: 16px; }
+.preferred-solution-group { display: flex; align-items: flex-start; gap: 14px; }
+.preferred-solution-group ul { min-width: 0; line-height: 1.65; }
 .result-toggle { gap: 10px; }
 .result-toggle-chevron { width: 7px; height: 7px; flex-shrink: 0; margin-top: -3px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .24s ease; }
 .result-toggle[aria-expanded="true"] .result-toggle-chevron { transform: translateY(3px) rotate(225deg); }

@@ -180,6 +180,7 @@ async def study_exercise(
         level=exercise.level,
         source_text=exercise.source_text,
         preferred_solutions=exercise.preferred_solutions,
+        preferred_solution_levels=exercise.preferred_solution_levels,
         time_limit_seconds=exercise.time_limit_seconds,
     )
 

@@ -23,7 +23,7 @@ class SavedResultTests(unittest.IsolatedAsyncioTestCase):
         self.exercise = Exercise(
             exercise_id=10, title="স্কুলের দিন", level="A1",
             source_language_id=1, target_language_id=2,
-            source_text="আমি স্কুলে যাই।", preferred_solutions=["I go to school."],
+            source_text="আমি স্কুলে যাই।", solutions=[{"text": "I go to school."}],
             time_limit_seconds=10, is_active=True, is_public=False,
         )
         self.result = UserExercise(

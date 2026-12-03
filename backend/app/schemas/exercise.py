@@ -29,6 +29,7 @@ class ExerciseStudy(BaseModel):
     level: CEFRLevel
     source_text: str
     preferred_solutions: list[str]
+    preferred_solution_levels: dict[str, CEFRLevel] | None = None
     time_limit_seconds: int
 
 

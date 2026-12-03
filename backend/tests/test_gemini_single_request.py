@@ -169,7 +169,7 @@ class GeminiAudioEvaluationTests(unittest.TestCase):
             source_language=SimpleNamespace(name="Bengali"),
             target_language=SimpleNamespace(name="English"),
             source_text="আমি স্কুলে যাই।",
-            preferred_solutions=["REFERENCE_ONLY_SENTINEL_DO_NOT_SEND"],
+            solutions=[{"text": "REFERENCE_ONLY_SENTINEL_DO_NOT_SEND"}],
             level="A1",
         )
 
@@ -193,13 +193,13 @@ class GeminiAudioEvaluationTests(unittest.TestCase):
     def test_request_includes_audio_and_source_but_not_preferred_solutions(self):
         result, prompt = self.evaluate_recording()
         self.assertIn(self.exercise.source_text, prompt)
-        self.assertNotIn(self.exercise.preferred_solutions[0], prompt)
+        self.assertNotIn(self.exercise.solutions[0]["text"], prompt)
         self.assertNotIn("BROWSER TRANSCRIPT", prompt)
         self.assertEqual(result.recognized_translation, "I go to school.")
 
     def test_changing_stored_solutions_does_not_change_the_prompt(self):
         original = evaluation.build_evaluation_prompt(self.exercise, "en")
-        self.exercise.preferred_solutions = ["A completely different answer."]
+        self.exercise.solutions = [{"text": "A completely different answer."}]
         self.assertEqual(original, evaluation.build_evaluation_prompt(self.exercise, "en"))
 
     def test_unrelated_speech_returned_by_gemini_is_not_replaced(self):

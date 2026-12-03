@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import { PreferredSolutions } from '../components/PreferredSolutions'
 import { api } from '../lib/api'
 import { BENGALI_CODE, hasBengaliPractice, practiceExercisesPath } from '../lib/practice'
 import type { SavedEvaluation } from '../types/api'
@@ -109,7 +110,7 @@ function SavedResult({ result, sourceCode, targetCode, exercisePath, listPath, l
         <ResultDisclosure label="Preferred solutions">
           <div className="translations">
             <h2>Preferred solutions</h2>
-            {result.preferred_solutions.length ? <ul lang={targetCode}>{result.preferred_solutions.map((item, index) => <li key={index}>{item}</li>)}</ul> : <p>No preferred solutions have been added for this exercise.</p>}
+            <PreferredSolutions solutions={result.preferred_solutions} solutionLevels={result.preferred_solution_levels} language={targetCode} />
           </div>
         </ResultDisclosure>
         {exercisePath && <p className="form-hint saved-result-note">Your next completed attempt replaces this saved result.</p>}

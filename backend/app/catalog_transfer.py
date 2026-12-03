@@ -40,7 +40,7 @@ async def transfer(args: argparse.Namespace) -> None:
                 exercises = (await session.scalars(select(Exercise))).all()
                 topics = {topic.topic_id: topic for topic in await session.scalars(select(Topic))}
                 payload = {
-                    "version": 3,
+                    "version": 5,
                     "topics": [
                         {"slug": topic.slug, "name": topic.name}
                         for topic in topics.values()
@@ -62,7 +62,7 @@ async def transfer(args: argparse.Namespace) -> None:
                             "title": exercise.title,
                             "topic_slug": topics[exercise.topic_id].slug,
                             "source_text": exercise.source_text,
-                            "preferred_solutions": exercise.preferred_solutions,
+                            "solutions": exercise.solutions,
                             "time_limit_seconds": exercise.time_limit_seconds,
                             "is_public": exercise.is_public,
                             "is_active": exercise.is_active,
@@ -78,7 +78,7 @@ async def transfer(args: argparse.Namespace) -> None:
 
             payload = json.loads(Path(args.file).read_text(encoding="utf-8"))
             version = payload.get("version")
-            if version not in (1, 2, 3):
+            if version not in (1, 2, 3, 4, 5):
                 raise ValueError("Unsupported catalog version.")
             if await session.scalar(select(func.count()).select_from(Exercise)):
                 raise ValueError("Import requires an empty exercise table; no data was changed.")
@@ -99,7 +99,7 @@ async def transfer(args: argparse.Namespace) -> None:
                     session.add(language)
                     existing[language.code] = language
             topics_by_slug = {topic.slug: topic for topic in await session.scalars(select(Topic))}
-            if version == 3:
+            if version >= 3:
                 for data in payload["topics"]:
                     slug = data["slug"]
                     if slug not in topics_by_slug:
@@ -111,10 +111,18 @@ async def transfer(args: argparse.Namespace) -> None:
                 values = dict(data)
                 source_code = values.pop("source_code")
                 target_code = values.pop("target_code")
-                topic_slug = values.pop("topic_slug") if version == 3 else "others"
+                topic_slug = values.pop("topic_slug") if version >= 3 else "others"
                 if topic_slug not in topics_by_slug:
                     raise ValueError(f"Exercise {position} references an unknown topic: {topic_slug!r}.")
                 values["title"] = catalog_exercise_title(data, source_code, position, version)
+                if version < 5:
+                    translations = values.pop("preferred_solutions")
+                    labels = values.pop("preferred_solution_levels", None) or {}
+                    values["solutions"] = [
+                        {"text": translation, "level": labels[translation]}
+                        if translation in labels else {"text": translation}
+                        for translation in translations
+                    ]
                 # Older exports lack access flags; keep those exercises locked.
                 values.setdefault("is_public", False)
                 session.add(Exercise(

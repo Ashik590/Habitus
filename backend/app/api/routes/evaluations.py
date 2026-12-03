@@ -123,6 +123,7 @@ async def get_saved_result(
         source_text=exercise.source_text,
         time_limit_seconds=exercise.time_limit_seconds,
         preferred_solutions=exercise.preferred_solutions,
+        preferred_solution_levels=exercise.preferred_solution_levels,
         recognized_translation=result.recognized_translation,
         feedback=result.feedback,
         completed_at=result.completed_at,
