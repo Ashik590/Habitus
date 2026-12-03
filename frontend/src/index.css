@@ -58,13 +58,26 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
   background-color: #f7efea;
   background-image: url("./assets/botanical-pattern.svg");
   background-size: 420px 120px;
-  background-position: center;
+  background-position: center top;
   background-repeat: repeat;
   border-bottom: 1px solid var(--rose-border);
   box-shadow: 0 4px 20px rgba(83, 47, 60, .06), inset 0 1px 0 rgba(255, 255, 255, .65);
   position: sticky;
   top: 0;
   z-index: 10;
+  --navbar-compression: cubic-bezier(.22, .68, .36, 1);
+  transition:
+    height .45s var(--navbar-compression),
+    min-height .45s var(--navbar-compression),
+    padding .45s var(--navbar-compression),
+    box-shadow .3s ease;
+}
+.site-header.is-scrolled {
+  height: 60px;
+  box-shadow: 0 6px 24px rgb(83 47 60 / 11%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-header { transition: none; }
 }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--rose); font-family: var(--font-serif); font-size: 1.4rem; font-weight: 650; text-decoration: none; letter-spacing: -.02em; padding: 6px 12px; margin-left: -12px; border-radius: 10px; transition: color .18s ease; }
 .brand:hover { color: var(--rose-deep); }

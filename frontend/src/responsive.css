@@ -35,6 +35,12 @@
     background-position: center top;
   }
 
+  .site-header.is-scrolled {
+    height: auto;
+    min-height: 60px;
+    padding-block: 4px;
+  }
+
   .site-nav {
     max-width: 100%;
     flex-wrap: wrap;
@@ -71,6 +77,11 @@
     min-height: 0;
     gap: 0 16px;
     padding-block: 10px;
+  }
+
+  .site-header.is-scrolled {
+    min-height: 0;
+    padding-block: 3px;
   }
 
   .site-header > .brand {

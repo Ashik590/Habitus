@@ -21,11 +21,25 @@ export function Layout() {
   const { pathname, key } = useLocation()
   const navigationType = useNavigationType()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [isScrolled, setIsScrolled] = useState(() => window.scrollY > 48)
   const [isMobileView, setIsMobileView] = useState(() => window.matchMedia('(max-width: 720px)').matches)
   const headerRef = useRef<HTMLElement | null>(null)
   const menuButtonRef = useRef<HTMLButtonElement | null>(null)
   const previousPath = useRef('')
   const currentPractice = matchPath('/practice/:sourceCode/:targetCode/exercises/*', pathname)
+
+  useEffect(() => {
+    let scrolled = window.scrollY > 48
+    function updateScrollState() {
+      const next = window.scrollY > (scrolled ? 16 : 48)
+      if (next !== scrolled) {
+        scrolled = next
+        setIsScrolled(next)
+      }
+    }
+    window.addEventListener('scroll', updateScrollState, { passive: true })
+    return () => window.removeEventListener('scroll', updateScrollState)
+  }, [])
 
   useEffect(() => {
     if (pathname !== previousPath.current && navigationType !== 'POP') window.scrollTo(0, 0)
@@ -75,7 +89,7 @@ export function Layout() {
 
   return (
     <div className="app-shell">
-      <header className="site-header" ref={headerRef}>
+      <header className={`site-header${isScrolled ? ' is-scrolled' : ''}`} ref={headerRef}>
         <NavLink className="brand" to="/" onClick={() => setMobileMenuOpen(false)}>
           <HabitusLogo />
           <span>Habitus</span>
