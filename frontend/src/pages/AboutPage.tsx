@@ -22,7 +22,7 @@ export function AboutPage() {
           “Build spoken fluency by translating from a language you know into one you are learning.”
         </blockquote>
         <p className="motto-subtext">
-          Designed to bridge grammatical and expressive differences between many source and target languages.
+          Designed for Bengali speakers who want to express themselves naturally in another language.
         </p>
       </section>
 
@@ -45,7 +45,7 @@ export function AboutPage() {
             <div className="about-card-icon">🎙️</div>
             <h3>Multimodal Acoustic AI</h3>
             <p>
-              Google Gemini transcribes your recording and evaluates the speech you actually produce across four quantitative dimensions: Accuracy, Grammar, Naturalness, and Fluency. Evaluation uses the source sentence without supplying preferred translations.
+              Google Gemini transcribes your recording and evaluates four speaking metrics: accuracy, grammar, naturalness, and fluency.
             </p>
           </article>
 
@@ -131,7 +131,7 @@ export function AboutPage() {
       <section className="about-cta">
         <div className="about-cta-card">
           <h2>Ready to transform your spoken fluency?</h2>
-          <p>Select your target language, test your spoken recall against calibrated timers, and see instant AI diagnostic feedback.</p>
+          <p>Choose a language, translate a Bangla prompt out loud, and get feedback on what you said.</p>
           <div className="button-row" style={{ justifyContent: 'center', marginTop: '24px' }}>
             <Link className="button" to="/practice">
               Choose Languages & Exercises →

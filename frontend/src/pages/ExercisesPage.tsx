@@ -29,7 +29,6 @@ export function ExercisesPage() {
     setSearchParams(next, { replace: true })
   }
 
-  const sourceLanguageName = languageNames[sourceCode] ?? sourceCode.toUpperCase()
   const targetLanguageName = languageNames[targetCode] ?? targetCode.toUpperCase()
   const filterKey = JSON.stringify([sourceCode, targetCode, user?.user_id, selectedLevel, selectedTopics])
 
@@ -40,7 +39,7 @@ export function ExercisesPage() {
           <Link className="back-link" to={user ? '/profile' : { pathname: '/practice', search: searchParams.toString() }}>
             {user ? '← Language preferences' : '← Change languages'}
           </Link>
-          <p className="eyebrow page-kicker">{sourceLanguageName} → {targetLanguageName}</p>
+          <p className="eyebrow page-kicker">{targetLanguageName} practice</p>
           <h1>Exercises</h1>
           <p className="heading-copy">Select an exercise to test your spoken translation under calibrated time limits.</p>
           {!user && <p className="form-hint">Try the public samples, or sign in to unlock all exercises.</p>}
@@ -152,7 +151,7 @@ function ExerciseResults({ sourceCode, targetCode, level, topicQuery, clearTopic
       {error && <p className="status-message error">{error}</p>}
       {!loading && !error && exercises.length === 0 && (
         <div className="status-message">
-          No exercises match these filters for this language pair.
+          No exercises match these filters for this language.
           {topicQuery && <button className="back-link topic-clear" type="button" onClick={clearTopics}>Clear topics</button>}
         </div>
       )}

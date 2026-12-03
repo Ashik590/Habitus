@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { api } from '../lib/api'
+import { BENGALI_CODE, hasBengaliPractice, practiceExercisesPath } from '../lib/practice'
 import type { SavedEvaluation } from '../types/api'
 
 const metrics = [
@@ -34,8 +35,10 @@ export function ExerciseResultPage() {
   const { accessToken, user } = useAuth()
   const key = JSON.stringify([sourceCode, targetCode, exerciseId, user?.user_id])
   const [load, setLoad] = useState<{ key: string; result: SavedEvaluation | null; error: string }>({ key: '', result: null, error: '' })
-  const exercisePath = `/practice/${sourceCode}/${targetCode}/exercises/${exerciseId}`
-  const listPath = `/practice/${sourceCode}/${targetCode}/exercises`
+  const canPractiseAgain = user && hasBengaliPractice(user) && sourceCode === BENGALI_CODE && targetCode !== BENGALI_CODE
+  const listPath = canPractiseAgain ? practiceExercisesPath(targetCode) : '/profile'
+  const listLabel = canPractiseAgain ? 'All exercises' : 'Dashboard'
+  const exercisePath = canPractiseAgain ? `${listPath}/${exerciseId}` : null
 
   useEffect(() => {
     if (!exerciseId || !accessToken) return
@@ -53,20 +56,20 @@ export function ExerciseResultPage() {
     <section className="practice-card">
       <h1>Saved result unavailable</h1>
       <p className="status-message error">{load.error || 'No saved result found.'}</p>
-      <Link className="back-link" to={listPath}>← All exercises</Link>
+      <Link className="back-link" to={listPath}>← {listLabel}</Link>
     </section>
   )
-  return <SavedResult key={key} result={load.result} sourceCode={sourceCode} targetCode={targetCode} exercisePath={exercisePath} listPath={listPath} />
+  return <SavedResult key={key} result={load.result} sourceCode={sourceCode} targetCode={targetCode} exercisePath={exercisePath} listPath={listPath} listLabel={listLabel} />
 }
 
-function SavedResult({ result, sourceCode, targetCode, exercisePath, listPath }: {
-  result: SavedEvaluation; sourceCode: string; targetCode: string; exercisePath: string; listPath: string
+function SavedResult({ result, sourceCode, targetCode, exercisePath, listPath, listLabel }: {
+  result: SavedEvaluation; sourceCode: string; targetCode: string; exercisePath: string | null; listPath: string; listLabel: string
 }) {
   const completedDate = result.completed_at ? new Date(result.completed_at) : null
   return (
     <section className="practice-card saved-result">
       <div className="practice-card-top">
-        <Link className="back-link" to={listPath}>← All exercises</Link>
+        <Link className="back-link" to={listPath}>← {listLabel}</Link>
         <div className="practice-meta">
           <span className={`level-badge level-${result.level.toLowerCase()}`}>{result.level}</span>
           <span>{result.time_limit_seconds}s limit</span>
@@ -81,7 +84,7 @@ function SavedResult({ result, sourceCode, targetCode, exercisePath, listPath }:
         ) : 'Completion time was not recorded for this older result.'}
       </p>
       <div className="recognized-answer saved-result-source">
-        <span>Source sentence</span>
+        <span>Exercise prompt</span>
         <strong lang={sourceCode}>{result.source_text}</strong>
       </div>
       <div className="evaluation-result">
@@ -92,7 +95,7 @@ function SavedResult({ result, sourceCode, targetCode, exercisePath, listPath }:
           <span>Detected speech</span>
           {result.recognized_translation !== null
             ? <strong lang={targetCode}>“{result.recognized_translation}”</strong>
-            : <p className="form-hint">Speech was not saved with this older result. Complete the exercise again to save it.</p>}
+            : <p className="form-hint">Speech was not saved with this older result.</p>}
         </div>
         <div className="score-grid">
           {metrics.map(([metric, label]) => <div key={metric}><span>{label}</span><strong>{result[metric]}</strong></div>)}
@@ -100,7 +103,7 @@ function SavedResult({ result, sourceCode, targetCode, exercisePath, listPath }:
         <ResultDisclosure label="feedback">
           <div className="feedback-box">
             <h2>Feedback</h2>
-            {result.feedback === null ? <p>Feedback was not saved with this older result. Complete the exercise again to save it.</p>
+            {result.feedback === null ? <p>Feedback was not saved with this older result.</p>
               : result.feedback.length ? <ul>{result.feedback.map((item, index) => <li key={index}>{item}</li>)}</ul>
                 : <p>No significant problems detected.</p>}
           </div>
@@ -111,10 +114,10 @@ function SavedResult({ result, sourceCode, targetCode, exercisePath, listPath }:
             {result.preferred_solutions.length ? <ul lang={targetCode}>{result.preferred_solutions.map((item, index) => <li key={index}>{item}</li>)}</ul> : <p>No preferred solutions have been added for this exercise.</p>}
           </div>
         </ResultDisclosure>
-        <p className="form-hint saved-result-note">Only your latest valid result is kept. Completing this exercise again replaces it.</p>
+        {exercisePath && <p className="form-hint saved-result-note">Only your latest valid result is kept. Completing this exercise again replaces it.</p>}
         <div className="button-row action-footer">
-          <Link className="button" to={exercisePath}>Practise again</Link>
-          <Link className="button secondary" to={listPath}>All exercises</Link>
+          {exercisePath && <Link className="button" to={exercisePath}>Practise again</Link>}
+          <Link className="button secondary" to={listPath}>{listLabel}</Link>
         </div>
       </div>
     </section>

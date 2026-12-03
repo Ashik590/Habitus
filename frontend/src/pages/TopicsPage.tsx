@@ -2,16 +2,17 @@ import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { TopicIllustration } from '../components/TopicIllustration'
 import { topics } from '../lib/topics'
+import { BENGALI_CODE, hasBengaliPractice, practiceExercisesPath } from '../lib/practice'
 
 export function TopicsPage() {
   const { user, isInitializing } = useAuth()
   const { state } = useLocation()
   const guestPair = state as { sourceCode?: string; targetCode?: string } | null
 
-  const practicePath = user
-    ? `/practice/${user.native_language.code}/${user.target_language.code}/exercises`
-    : !isInitializing && guestPair?.sourceCode && guestPair.targetCode
-      ? `/practice/${encodeURIComponent(guestPair.sourceCode)}/${encodeURIComponent(guestPair.targetCode)}/exercises`
+  const practicePath = user && hasBengaliPractice(user)
+    ? practiceExercisesPath(user.target_language.code)
+    : !user && !isInitializing && guestPair?.sourceCode === BENGALI_CODE && guestPair.targetCode && guestPair.targetCode !== BENGALI_CODE
+      ? practiceExercisesPath(guestPair.targetCode)
       : '/practice'
 
   return (

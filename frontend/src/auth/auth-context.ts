@@ -8,7 +8,6 @@ export interface AuthContextValue {
   isInitializing: boolean
   login: (username: string, password: string) => Promise<User>
   logout: () => Promise<void>
-  updateNativeLanguage: (languageCode: string) => Promise<void>
   updateTargetLanguage: (languageCode: string) => Promise<void>
   updateProfilePicture: (picture: File) => Promise<void>
   removeProfilePicture: () => Promise<void>

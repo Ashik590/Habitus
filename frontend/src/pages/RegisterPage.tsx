@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { PasswordField } from '../components/PasswordField'
 import { api } from '../lib/api'
+import { BENGALI_CODE } from '../lib/practice'
 import type { Language } from '../types/api'
 
 const VALID_NAME_CHARACTERS = /^[\p{L}\p{M} .'’-]+$/u
@@ -23,16 +24,19 @@ export function RegisterPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const entry = location.state as { from?: string } | null
-  const requestedPair = entry?.from?.match(/^\/practice\/([^/]+)\/([^/]+)\/exercises\/\d+$/)
+  const requestedLanguage = entry?.from?.match(/^\/practice\/bn\/([^/]+)\/exercises\/\d+$/)?.[1]
   const [name, setName] = useState('')
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [nativeLanguageCode, setNativeLanguageCode] = useState(requestedPair?.[1] ?? 'bn')
-  const [targetLanguageCode, setTargetLanguageCode] = useState(requestedPair?.[2] ?? 'en')
+  const [targetLanguageCode, setTargetLanguageCode] = useState(requestedLanguage ?? 'en')
   const [languages, setLanguages] = useState<Language[]>([])
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const practiceLanguages = languages.filter((language) => language.code !== BENGALI_CODE)
+  const selectedLanguage = practiceLanguages.find((language) => language.code === targetLanguageCode)
+    ?? practiceLanguages.find((language) => language.code === 'en')
+    ?? practiceLanguages[0]
 
   useEffect(() => {
     api.getLanguages().then(setLanguages).catch((requestError: unknown) => {
@@ -52,8 +56,8 @@ export function RegisterPage() {
       setError('Username must be 3–30 characters, start with a letter, and contain only English letters, numbers, or underscores.')
       return
     }
-    if (!targetLanguageCode || targetLanguageCode === nativeLanguageCode) {
-      setError('Choose a target language different from your native language.')
+    if (!selectedLanguage) {
+      setError('Choose a language to practise.')
       return
     }
     setSubmitting(true)
@@ -64,8 +68,8 @@ export function RegisterPage() {
         username: normalizedUsername,
         email: email.trim() || null,
         password,
-        native_language_code: nativeLanguageCode,
-        target_language_code: targetLanguageCode,
+        native_language_code: BENGALI_CODE,
+        target_language_code: selectedLanguage.code,
       })
       navigate('/login', { replace: true, state: { registeredUsername: account.username, from: entry?.from } })
     } catch (requestError) {
@@ -87,29 +91,17 @@ export function RegisterPage() {
         <label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={320} autoComplete="email" /></label>
         <PasswordField value={password} onChange={setPassword} autoComplete="new-password" minLength={8} showRequiredMark />
         <label>
-          <span>Native language <span className="required-mark" aria-hidden="true">*</span></span>
-          <select value={nativeLanguageCode} onChange={(event) => {
-            const code = event.target.value
-            setNativeLanguageCode(code)
-            if (targetLanguageCode === code) setTargetLanguageCode('')
-          }} required>
-            {languages.map((language) => (
-              <option value={language.code} key={language.code}>{language.name}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>Target language <span className="required-mark" aria-hidden="true">*</span></span>
-          <select value={targetLanguageCode} onChange={(event) => setTargetLanguageCode(event.target.value)} required>
+          <span>Language to practise <span className="required-mark" aria-hidden="true">*</span></span>
+          <select value={selectedLanguage?.code ?? ''} onChange={(event) => setTargetLanguageCode(event.target.value)} required>
             <option value="" disabled>Choose the language you want to learn</option>
-            {languages.filter((language) => language.code !== nativeLanguageCode).map((language) => (
+            {practiceLanguages.map((language) => (
               <option value={language.code} key={language.code}>{language.name}</option>
             ))}
           </select>
         </label>
-        <p className="form-hint">Practice opens directly in your chosen language pair. You can change these preferences in your dashboard.</p>
+        <p className="form-hint">You can change your practice language in your dashboard.</p>
         {error && <p className="form-error">{error}</p>}
-        <button className="button" type="submit" disabled={submitting || languages.length < 2}>{submitting ? 'Creating account…' : 'Create account'}</button>
+        <button className="button" type="submit" disabled={submitting || !selectedLanguage}>{submitting ? 'Creating account…' : 'Create account'}</button>
       </form>
       <p>Already registered? <Link to="/login" state={{ from: entry?.from }}>Log in</Link>.</p>
     </section>

@@ -3,6 +3,7 @@ import { useAuth } from '../auth/useAuth'
 import { ExerciseLockIcon } from '../components/ExerciseAccessNotice'
 import { TopicIllustration } from '../components/TopicIllustration'
 import { topics } from '../lib/topics'
+import { hasBengaliPractice } from '../lib/practice'
 import type { CefrLevel } from '../types/api'
 
 const featuredTopics = [
@@ -22,6 +23,7 @@ const demoSkillScores = [
 
 export function HomePage() {
   const { user } = useAuth()
+  const activeLanguage = user && hasBengaliPractice(user) ? user.target_language.name : null
 
   return (
     <div className="home-page">
@@ -30,13 +32,13 @@ export function HomePage() {
           <div className="home-hero-content">
             <p className="eyebrow home-hero-kicker">
               <span className="badge-dot" aria-hidden="true" />
-              Spoken translation practice
+              Speaking practice for Bengali speakers
             </p>
             <h1 id="home-title">
               Turn the language you know into <span>language you speak effortlessly.</span>
             </h1>
             <p className="home-hero-copy">
-              Read a sentence in a language you know, then record your translation in the language
+              Read a sentence in Bangla, then record your translation in the language
               you’re learning. Get feedback on what you said and see what to work on next.
             </p>
             <div className="home-hero-actions">
@@ -126,7 +128,7 @@ export function HomePage() {
         <ol className="home-steps">
           <li>
             <h3>Read a familiar prompt</h3>
-            <p>Pick a topic and level, then read the sentence in your source language.</p>
+            <p>Pick a topic and level, then read the Bangla prompt.</p>
           </li>
           <li>
             <h3>Translate it out loud</h3>
@@ -235,24 +237,18 @@ export function HomePage() {
 
       <section className="home-languages home-section" aria-labelledby="home-languages-title">
         <div className="home-language-copy">
-          <p className="eyebrow">Your practice direction</p>
-          <h2 id="home-languages-title">{user ? 'Pick up where you left off' : 'Choose a language pair'}</h2>
-          <p>Begin with a language you understand, then practise expressing the same thought in one you want to speak.</p>
+          <h2 id="home-languages-title">{activeLanguage ? 'Pick up where you left off' : 'Choose what you want to speak'}</h2>
+          <p>Start with a Bangla prompt and practise saying it in the language you’re learning.</p>
         </div>
         <div className="home-language-action">
-          <div className="language-direction" aria-label={user ? 'Saved practice direction' : 'Example practice direction'}>
-            <div>
-              <span>From</span>
-              <strong lang={user ? undefined : 'bn'}>{user?.native_language.name ?? 'বাংলা'}</strong>
+          {activeLanguage && (
+            <div className="home-current-language">
+              <span>Your practice language</span>
+              <strong>{activeLanguage}</strong>
             </div>
-            <span className="language-direction-arrow">→</span>
-            <div>
-              <span>To</span>
-              <strong>{user?.target_language.name ?? 'English'}</strong>
-            </div>
-          </div>
+          )}
           <Link className="button" to="/practice">
-            {user ? 'Open your exercises' : 'Choose your languages'} <span aria-hidden="true">→</span>
+            {activeLanguage ? 'Open your exercises' : 'Choose a language'} <span aria-hidden="true">→</span>
           </Link>
         </div>
       </section>

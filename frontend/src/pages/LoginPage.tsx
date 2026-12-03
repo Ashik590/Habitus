@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { PasswordField } from '../components/PasswordField'
+import { BENGALI_CODE, hasBengaliPractice } from '../lib/practice'
 
 export function LoginPage() {
   const { login } = useAuth()
@@ -21,9 +22,8 @@ export function LoginPage() {
       const account = await login(username.trim(), password)
       const from = registration?.from
       const requestedPair = from?.match(/^\/practice\/([^/]+)\/([^/]+)\/exercises(?:\/\d+)?$/)
-      const savedPractice = `/practice/${account.native_language.code}/${account.target_language.code}/exercises`
-      const destination = requestedPair && requestedPair[1] !== account.native_language.code
-        ? savedPractice
+      const destination = requestedPair && (!hasBengaliPractice(account) || requestedPair[1] !== BENGALI_CODE || requestedPair[2] === BENGALI_CODE)
+        ? '/practice'
         : from?.startsWith('/') && !from.startsWith('//') ? from : '/practice'
       navigate(destination, { replace: true })
     } catch (requestError) {

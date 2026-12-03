@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { api, setRefreshHandler } from '../lib/api'
+import { BENGALI_CODE } from '../lib/practice'
 import type { User } from '../types/api'
 import { AuthContext } from './auth-context'
 
@@ -75,19 +76,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  async function updateNativeLanguage(languageCode: string) {
-    if (!accessToken || !user) throw new Error('Authentication is required.')
-    // Swap the pair atomically if the new native language was the saved target.
-    const targetCode = languageCode === user.target_language.code
-      ? user.native_language.code
-      : user.target_language.code
-    const updatedUser = await api.updatePracticeLanguages(languageCode, targetCode, accessToken)
-    setUser(updatedUser)
-  }
-
   async function updateTargetLanguage(languageCode: string) {
     if (!accessToken || !user) throw new Error('Authentication is required.')
-    const updatedUser = await api.updatePracticeLanguages(user.native_language.code, languageCode, accessToken)
+    if (languageCode === BENGALI_CODE) throw new Error('Choose a language to practise.')
+    const updatedUser = await api.updatePracticeLanguages(BENGALI_CODE, languageCode, accessToken)
     setUser(updatedUser)
   }
 
@@ -111,7 +103,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isInitializing,
       login,
       logout,
-      updateNativeLanguage,
       updateTargetLanguage,
       updateProfilePicture,
       removeProfilePicture,

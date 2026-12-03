@@ -81,7 +81,7 @@ export function ExercisePage() {
       {!isFinished ? (
         <div className="active-prompt-area">
           <p className="eyebrow">Translate this sentence into spoken {targetLanguageName}</p>
-          <h1 className="bengali-prompt">{exercise.source_text}</h1>
+          <h1 className="bengali-prompt" lang={sourceCode}>{exercise.source_text}</h1>
         </div>
       ) : (
         <div className="finished-header">

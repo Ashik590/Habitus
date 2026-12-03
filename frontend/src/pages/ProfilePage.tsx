@@ -1,17 +1,18 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import defaultProfileAvatar from '../assets/default-profile-avatar.svg'
 import { useAuth } from '../auth/useAuth'
 import { ScoreBar } from '../components/ScoreBar'
 import { ExerciseHistory } from '../components/ExerciseHistory'
 import { api, resolveMediaUrl } from '../lib/api'
+import { BENGALI_CODE, hasBengaliPractice } from '../lib/practice'
 import type { Language, Statistics } from '../types/api'
 
 export function ProfilePage() {
+  const { search } = useLocation()
   const {
     accessToken,
     user,
-    updateNativeLanguage,
     updateTargetLanguage,
     updateProfilePicture,
     removeProfilePicture,
@@ -29,15 +30,13 @@ export function ProfilePage() {
     api.getLanguages().then(setLanguages).catch(() => undefined)
   }, [])
 
-  const targetLanguages = languages.filter(
-    (language) => language.code !== user?.native_language.code,
-  )
-  const selectedTargetCode = user?.target_language.code ?? ''
+  const targetLanguages = languages.filter((language) => language.code !== BENGALI_CODE)
+  const selectedTargetCode = user && hasBengaliPractice(user) ? user.target_language.code : ''
 
   useEffect(() => {
-    if (!accessToken || !user || !selectedTargetCode) return
+    if (!accessToken || !selectedTargetCode) return
     let cancelled = false
-    api.getStatistics(user.native_language.code, selectedTargetCode, accessToken)
+    api.getStatistics(BENGALI_CODE, selectedTargetCode, accessToken)
       .then((response) => {
         if (!cancelled) {
           setStatistics(response)
@@ -52,7 +51,7 @@ export function ProfilePage() {
       })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [accessToken, selectedTargetCode, user])
+  }, [accessToken, selectedTargetCode])
 
   const selectedLanguage = languages.find((language) => language.code === selectedTargetCode)
   const profilePictureUrl = user?.profile_picture_url
@@ -90,21 +89,6 @@ export function ProfilePage() {
       await updateTargetLanguage(code)
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Could not update target language.')
-      setLoading(false)
-    } finally {
-      setUpdatingLanguages(false)
-    }
-  }
-
-  async function selectNativeLanguage(code: string) {
-    setLoading(true)
-    setError('')
-    setStatisticsError('')
-    setUpdatingLanguages(true)
-    try {
-      await updateNativeLanguage(code)
-    } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Could not update native language.')
       setLoading(false)
     } finally {
       setUpdatingLanguages(false)
@@ -160,11 +144,12 @@ export function ProfilePage() {
           <p>Review your speaking progress and see where to focus your next practice session.</p>
         </div>
         <label className="dashboard-language-control">
-          <span>Practice direction</span>
-          <span className="dashboard-language-route">
-            {user?.native_language.name ?? 'Source'} <b aria-hidden="true">→</b>
-          </span>
-          <select value={selectedTargetCode} onChange={(event) => void selectLanguage(event.target.value)} disabled={updatingLanguages}>
+          <span>Practice language</span>
+          <select value={selectedTargetCode} onChange={(event) => void selectLanguage(event.target.value)} disabled={updatingLanguages || targetLanguages.length === 0}>
+            <option value="" disabled>Choose a language</option>
+            {selectedTargetCode && !targetLanguages.some((language) => language.code === selectedTargetCode) && (
+              <option value={selectedTargetCode}>{user?.target_language.name}</option>
+            )}
             {targetLanguages.map((language) => (
               <option value={language.code} key={language.code}>{language.name}</option>
             ))}
@@ -176,9 +161,10 @@ export function ProfilePage() {
         <main className="profile-main">
           {error && <p className="status-message error">{error}</p>}
           {statisticsError && <p className="status-message error">{statisticsError}</p>}
-          {loading && !error && !statisticsError && <p className="status-message">Loading your progress…</p>}
+          {!selectedTargetCode && <p className="status-message">Choose a language to start practising with Bangla prompts.</p>}
+          {selectedTargetCode && loading && !error && !statisticsError && <p className="status-message">Loading your progress…</p>}
 
-          {!loading && statistics && (
+          {selectedTargetCode && !loading && statistics && (
             <>
               <section className="dashboard-summary" aria-label="Practice summary">
                 <article className="summary-card summary-card-primary">
@@ -316,31 +302,17 @@ export function ProfilePage() {
                 <dd>{user?.email ?? 'Not provided'}</dd>
               </div>
               <div className="info-item">
-                <dt>Native language</dt>
+                <dt>Practice language</dt>
                 <dd>
-                  <select
-                    value={user?.native_language.code ?? ''}
-                    onChange={(event) => void selectNativeLanguage(event.target.value)}
-                    disabled={!user || updatingLanguages}
-                  >
-                    {languages.map((language) => (
-                      <option value={language.code} key={language.code}>{language.name}</option>
-                    ))}
-                  </select>
-                  <p className="form-hint">Choosing your target language here swaps your practice direction.</p>
-                </dd>
-              </div>
-              <div className="info-item">
-                <dt>Target language</dt>
-                <dd>
-                  {user?.target_language.name ?? '—'}
-                  <p className="form-hint">Change using Practice direction above.</p>
+                  {selectedTargetCode ? user?.target_language.name : 'Choose a language above'}
                 </dd>
               </div>
             </dl>
-            <Link className="profile-practice-link" to={user ? `/practice/${user.native_language.code}/${user.target_language.code}/exercises` : '/practice'}>
-              Continue practising <span aria-hidden="true">→</span>
-            </Link>
+            {selectedTargetCode && (
+              <Link className="profile-practice-link" to={`/practice${search}`}>
+                Continue practising <span aria-hidden="true">→</span>
+              </Link>
+            )}
           </div>
         </aside>
       </div>
