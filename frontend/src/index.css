@@ -434,6 +434,13 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
 .dimension-tags span { padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); font-size: .74rem; }
 .page-heading { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 34px; }
 .page-heading h1 { margin-bottom: 0; }
+.exercise-page-heading { align-items: flex-start; }
+.exercise-page-controls { display: grid; justify-items: end; gap: 12px; min-width: 0; max-width: 100%; }
+.exercise-page-controls .exercise-language-control { width: min(205px, 100%); min-width: 0; padding: 10px 12px; }
+.exercise-language-error { color: var(--danger); max-width: 25ch; }
+@media (max-width: 720px) {
+  .exercise-page-controls { width: 100%; justify-items: start; }
+}
 .level-filter { display: flex; gap: 6px; padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .level-filter button { padding: 8px 12px; border: 0; border-radius: 7px; color: var(--muted); background: transparent; cursor: pointer; font-weight: 600; font-size: .88rem; }
 .level-filter button.active { color: var(--on-rose); background: var(--rose); }

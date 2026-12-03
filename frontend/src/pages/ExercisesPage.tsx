@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { ExerciseAccessNotice, ExerciseLockIcon } from '../components/ExerciseAccessNotice'
 import { api } from '../lib/api'
+import { BENGALI_CODE, practiceExercisesPath } from '../lib/practice'
 import { topics } from '../lib/topics'
-import type { CefrLevel, ExerciseSummary } from '../types/api'
+import type { CefrLevel, ExerciseSummary, Language } from '../types/api'
 
 const levels: Array<CefrLevel | 'All'> = ['All', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2']
 const languageNames: Record<string, string> = {
-  bn: 'Bengali',
   en: 'English',
   de: 'German',
   es: 'Spanish',
@@ -16,11 +16,45 @@ const languageNames: Record<string, string> = {
 
 export function ExercisesPage() {
   const { sourceCode = 'bn', targetCode = 'en' } = useParams()
-  const { user, isInitializing } = useAuth()
+  const { user, isInitializing, updateTargetLanguage } = useAuth()
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const [selectedLevel, setSelectedLevel] = useState<CefrLevel | 'All'>('All')
   const [topicsOpen, setTopicsOpen] = useState(false)
+  const [practiceLanguages, setPracticeLanguages] = useState<Language[]>([])
+  const [savingLanguage, setSavingLanguage] = useState(false)
+  const [languageError, setLanguageError] = useState('')
   const selectedTopics = [...new Set(searchParams.getAll('topic').filter(Boolean))].sort()
+
+  useEffect(() => {
+    let cancelled = false
+    api.getLanguages()
+      .then((languages) => {
+        if (!cancelled) {
+          setPracticeLanguages(languages.filter((language) => language.code !== BENGALI_CODE))
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLanguageError('Could not load practice languages.')
+      })
+    return () => { cancelled = true }
+  }, [])
+
+  async function changePracticeLanguage(code: string) {
+    if (savingLanguage || code === targetCode || !practiceLanguages.some((language) => language.code === code)) return
+    setLanguageError('')
+    navigate({ pathname: practiceExercisesPath(code), search: searchParams.toString() })
+    if (!user || user.target_language.code === code) return
+
+    setSavingLanguage(true)
+    try {
+      await updateTargetLanguage(code)
+    } catch {
+      setLanguageError('Could not save this language as your preference.')
+    } finally {
+      setSavingLanguage(false)
+    }
+  }
 
   function updateTopics(slugs: string[]) {
     const next = new URLSearchParams(searchParams)
@@ -29,12 +63,14 @@ export function ExercisesPage() {
     setSearchParams(next, { replace: true })
   }
 
-  const targetLanguageName = languageNames[targetCode] ?? targetCode.toUpperCase()
+  const targetLanguageName = practiceLanguages.find((language) => language.code === targetCode)?.name
+    ?? languageNames[targetCode]
+    ?? targetCode.toUpperCase()
   const filterKey = JSON.stringify([sourceCode, targetCode, user?.user_id, selectedLevel, selectedTopics])
 
   return (
     <section>
-      <div className="page-heading">
+      <div className="page-heading exercise-page-heading">
         <div>
           <Link className="back-link" to={user ? '/profile' : { pathname: '/practice', search: searchParams.toString() }}>
             {user ? '← Language preferences' : '← Change languages'}
@@ -44,10 +80,24 @@ export function ExercisesPage() {
           <p className="heading-copy">Select an exercise to test your spoken translation under calibrated time limits.</p>
           {!user && <p className="form-hint">Try the public samples, or sign in to unlock all exercises.</p>}
         </div>
-        <div className="level-filter" aria-label="Filter by CEFR level">
-          {levels.map((level) => (
-            <button className={level === selectedLevel ? 'active' : ''} key={level} type="button" aria-pressed={level === selectedLevel} onClick={() => setSelectedLevel(level)}>{level}</button>
-          ))}
+        <div className="exercise-page-controls">
+          <label className="dashboard-language-control exercise-language-control">
+            <span>Practice language</span>
+            <select value={targetCode} onChange={(event) => void changePracticeLanguage(event.target.value)} disabled={savingLanguage || practiceLanguages.length === 0}>
+              {!practiceLanguages.some((language) => language.code === targetCode) && (
+                <option value={targetCode}>{targetLanguageName}</option>
+              )}
+              {practiceLanguages.map((language) => (
+                <option value={language.code} key={language.code}>{language.name}</option>
+              ))}
+            </select>
+          </label>
+          {languageError && <p className="form-hint exercise-language-error" role="status">{languageError}</p>}
+          <div className="level-filter" aria-label="Filter by CEFR level">
+            {levels.map((level) => (
+              <button className={level === selectedLevel ? 'active' : ''} key={level} type="button" aria-pressed={level === selectedLevel} onClick={() => setSelectedLevel(level)}>{level}</button>
+            ))}
+          </div>
         </div>
       </div>
       <div className="exercise-browser">
