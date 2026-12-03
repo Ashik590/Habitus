@@ -1,7 +1,8 @@
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { PreferredSolutions } from '../components/PreferredSolutions'
+import { ResultDisclosure } from '../components/ResultDisclosure'
 import { api } from '../lib/api'
 import { BENGALI_CODE, hasBengaliPractice, practiceExercisesPath } from '../lib/practice'
 import type { SavedEvaluation } from '../types/api'
@@ -12,22 +13,6 @@ const metrics = [
   ['naturalness_score', 'Naturalness'],
   ['fluency_score', 'Fluency'],
 ] as const
-
-function ResultDisclosure({ label, children }: { label: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false)
-  const id = useId()
-  return (
-    <div className="saved-result-accordion">
-        <button className="saved-result-toggle result-toggle" type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)}>
-          {label}
-          <span className="result-toggle-chevron" aria-hidden="true" />
-        </button>
-      <div id={id} className={`result-disclosure${open ? ' is-open' : ''}`} aria-hidden={!open} inert={!open}>
-        <div className="result-disclosure-content">{children}</div>
-      </div>
-    </div>
-  )
-}
 
 export function ExerciseResultPage() {
   const { sourceCode = 'bn', targetCode = 'en', exerciseId } = useParams()
