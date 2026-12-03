@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { matchPath, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
-import footerLandscape from '../assets/misty-lake-dawn.png'
+import footerFlowers from '../assets/white-cosmos-balanced.png'
 import { useAuth } from '../auth/useAuth'
 
 function HabitusLogo() {
@@ -134,7 +134,7 @@ export function Layout() {
       <footer className="site-footer">
         <img
           className="footer-landscape"
-          src={footerLandscape}
+          src={footerFlowers}
           alt=""
           aria-hidden="true"
           loading="lazy"
