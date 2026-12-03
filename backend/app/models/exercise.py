@@ -90,6 +90,7 @@ class Exercise(Base):
         server_default=text("true"),
     )
 
+    topic: Mapped["Topic"] = relationship()  # noqa: F821
     user_scores: Mapped[list["UserExercise"]] = relationship(  # noqa: F821
         back_populates="exercise",
         cascade="all, delete-orphan",

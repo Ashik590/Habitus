@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload
 
 from app.api.dependencies.auth import get_optional_current_user
 from app.db.session import get_database_session
@@ -146,7 +147,7 @@ async def load_accessible_exercise(
     source, target = await resolve_language_pair(session, source_code, target_code)
     enforce_native_language(current_user, source)
     exercise = await session.scalar(
-        select(Exercise).where(
+        select(Exercise).options(joinedload(Exercise.topic)).where(
             Exercise.exercise_id == exercise_id,
             Exercise.source_language_id == source.language_id,
             Exercise.target_language_id == target.language_id,
@@ -178,6 +179,7 @@ async def study_exercise(
         exercise_id=exercise.exercise_id,
         title=exercise.title,
         level=exercise.level,
+        topic_name=exercise.topic.name if exercise.topic is not None else None,
         source_text=exercise.source_text,
         preferred_solutions=exercise.preferred_solutions,
         preferred_solution_levels=exercise.preferred_solution_levels,
@@ -211,6 +213,7 @@ async def get_exercise(
         exercise_id=exercise.exercise_id,
         title=exercise.title,
         level=exercise.level,
+        topic_name=exercise.topic.name if exercise.topic is not None else None,
         source_text=exercise.source_text,
         time_limit_seconds=exercise.time_limit_seconds,
         is_public=exercise.is_public,

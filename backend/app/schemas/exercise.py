@@ -21,12 +21,14 @@ class ExerciseSummary(BaseModel):
 
 class ExercisePublic(ExerciseSummary):
     source_text: str
+    topic_name: str | None = None
 
 
 class ExerciseStudy(BaseModel):
     exercise_id: int
     title: str
     level: CEFRLevel
+    topic_name: str | None = None
     source_text: str
     preferred_solutions: list[str]
     preferred_solution_levels: dict[str, CEFRLevel] | None = None

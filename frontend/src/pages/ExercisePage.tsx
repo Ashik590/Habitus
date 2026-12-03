@@ -71,6 +71,7 @@ export function ExercisePage() {
         <Link className="back-link" to={`/practice/${sourceCode}/${targetCode}/exercises`}>← All exercises</Link>
         <div className="practice-meta">
           <span className={`level-badge level-${exercise.level.toLowerCase()}`}>{exercise.level}</span>
+          {exercise.topic_name && <span className="exercise-topic-badge">{exercise.topic_name}</span>}
           <span>{exercise.time_limit_seconds}s limit</span>
           {exercise.completed && <span>Previous score: {exercise.overall_score}</span>}
         </div>

@@ -70,7 +70,10 @@ function StudyContent({ exercise, sourceCode, targetCode, listPath, practicePath
     <section className="practice-card saved-result">
       <div className="practice-card-top">
         <Link className="back-link" to={listPath}>← All exercises</Link>
-        <span className={`level-badge level-${exercise.level.toLowerCase()}`}>{exercise.level}</span>
+        <div className="practice-meta">
+          <span className={`level-badge level-${exercise.level.toLowerCase()}`}>{exercise.level}</span>
+          {exercise.topic_name && <span className="exercise-topic-badge">{exercise.topic_name}</span>}
+        </div>
       </div>
       <p className="exercise-topic" lang={sourceCode}>#{exercise.exercise_id} · {exercise.title}</p>
       <h1>Exercise overview</h1>

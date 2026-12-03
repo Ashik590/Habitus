@@ -58,6 +58,7 @@ class SavedEvaluationResponse(BaseModel):
     exercise_id: int
     title: str
     level: CEFRLevel
+    topic_name: str | None = None
     source_text: str
     time_limit_seconds: int
     preferred_solutions: list[str]

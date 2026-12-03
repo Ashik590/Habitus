@@ -105,6 +105,7 @@ async def get_saved_result(
     # preferences must not make a learner's earlier results inaccessible.
     row = (await session.execute(
         select(UserExercise, Exercise)
+        .options(joinedload(Exercise.topic))
         .join(Exercise, Exercise.exercise_id == UserExercise.exercise_id)
         .where(
             UserExercise.user_id == current_user.user_id,
@@ -120,6 +121,7 @@ async def get_saved_result(
         exercise_id=exercise.exercise_id,
         title=exercise.title,
         level=exercise.level,
+        topic_name=exercise.topic.name if exercise.topic is not None else None,
         source_text=exercise.source_text,
         time_limit_seconds=exercise.time_limit_seconds,
         preferred_solutions=exercise.preferred_solutions,

@@ -71,6 +71,7 @@ function SavedResult({ result, sourceCode, targetCode, exercisePath, listPath, l
         <Link className="back-link" to={listPath}>← {listLabel}</Link>
         <div className="practice-meta">
           <span className={`level-badge level-${result.level.toLowerCase()}`}>{result.level}</span>
+          {result.topic_name && <span className="exercise-topic-badge">{result.topic_name}</span>}
           <span>{result.time_limit_seconds}s limit</span>
         </div>
       </div>

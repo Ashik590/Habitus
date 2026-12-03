@@ -44,9 +44,10 @@ export interface ExerciseSummary {
 
 export interface Exercise extends ExerciseSummary {
   source_text: string
+  topic_name?: string | null
 }
 
-export interface ExerciseStudy extends Pick<Exercise, 'exercise_id' | 'title' | 'level' | 'source_text' | 'time_limit_seconds'> {
+export interface ExerciseStudy extends Pick<Exercise, 'exercise_id' | 'title' | 'level' | 'topic_name' | 'source_text' | 'time_limit_seconds'> {
   preferred_solutions: string[]
   preferred_solution_levels?: Record<string, CefrLevel> | null
 }
@@ -97,6 +98,7 @@ export interface EvaluationResponse {
 export interface SavedEvaluation {
   exercise_id: number
   title: string
+  topic_name?: string | null
   level: CefrLevel
   source_text: string
   time_limit_seconds: number
