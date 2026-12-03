@@ -62,6 +62,10 @@ export function AudioRecorder({
     }
   }
 
+  function isRequestingMicrophone() {
+    return mountedRef.current && statusRef.current === 'requesting'
+  }
+
   function clearTimer() {
     if (intervalRef.current !== null) {
       window.clearInterval(intervalRef.current)
@@ -198,7 +202,7 @@ export function AudioRecorder({
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      if (!mountedRef.current || statusRef.current !== 'requesting') {
+      if (!isRequestingMicrophone()) {
         stream.getTracks().forEach((track) => track.stop())
         return
       }
@@ -241,7 +245,7 @@ export function AudioRecorder({
       recorder.start(250)
       updateStatus('recording')
     } catch (recordingError) {
-      if (!mountedRef.current || statusRef.current !== 'requesting') return
+      if (!isRequestingMicrophone()) return
       if (hasTimeExpired()) {
         expireSession()
         return
