@@ -276,7 +276,7 @@ function ExerciseResults({ sourceCode, targetCode, level, topicQuery, clearTopic
                     <p>Your latest score is <strong>{pendingExercise.overall_score}%</strong>. Review your saved result or practise again. A new valid result replaces the previous one.</p>
                   )}
                   <p>
-                    Once you begin, the <strong>{pendingExercise.time_limit_seconds}-second countdown</strong> starts immediately.
+                    Starting timed practice begins the <strong>{pendingExercise.time_limit_seconds}-second countdown</strong>.
                   </p>
                   <p className="modal-hint">
                     Submit your spoken translation before the clock reaches zero, or study the question and preferred solutions first.
@@ -288,22 +288,13 @@ function ExerciseResults({ sourceCode, targetCode, level, topicQuery, clearTopic
                   </button>
                   <Link
                     className="button secondary"
-                    to={`/practice/${sourceCode}/${targetCode}/exercises/${pendingExercise.exercise_id}/study`}
+                    to={`/practice/${sourceCode}/${targetCode}/exercises/${pendingExercise.exercise_id}/${user && pendingExercise.completed ? 'result' : 'study'}`}
                     onClick={() => setPendingExercise(null)}
                   >
-                    Study exercise
+                    View exercise
                   </Link>
-                  {user && pendingExercise.completed && (
-                    <Link
-                      className="button"
-                      to={`/practice/${sourceCode}/${targetCode}/exercises/${pendingExercise.exercise_id}/result`}
-                      onClick={() => setPendingExercise(null)}
-                    >
-                      View result
-                    </Link>
-                  )}
                   <Link
-                    className={user && pendingExercise.completed ? 'button secondary' : 'button'}
+                    className="button"
                     to={`/practice/${sourceCode}/${targetCode}/exercises/${pendingExercise.exercise_id}`}
                     onClick={() => setPendingExercise(null)}
                   >

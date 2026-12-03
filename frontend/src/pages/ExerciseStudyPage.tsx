@@ -72,7 +72,7 @@ function StudyContent({ exercise, sourceCode, targetCode, listPath, practicePath
         <span className={`level-badge level-${exercise.level.toLowerCase()}`}>{exercise.level}</span>
       </div>
       <p className="exercise-topic" lang={sourceCode}>#{exercise.exercise_id} · {exercise.title}</p>
-      <h1>Study exercise</h1>
+      <h1>Exercise overview</h1>
       <div className="recognized-answer saved-result-source">
         <span>Question</span>
         <strong lang={sourceCode}>{exercise.source_text}</strong>

@@ -75,7 +75,7 @@ function SavedResult({ result, sourceCode, targetCode, exercisePath, listPath, l
       </div>
       <p className="exercise-topic" lang={sourceCode}>#{result.exercise_id} · {result.title}</p>
       <p className="eyebrow">Latest completed attempt</p>
-      <h1>Your saved result</h1>
+      <h1>Exercise overview</h1>
       <p className="form-hint">
         {completedDate ? (
           <>Completed <time dateTime={result.completed_at ?? undefined}>{new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'long' }).format(completedDate)}</time></>
