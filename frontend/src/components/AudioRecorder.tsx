@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { PreferredSolutions } from './PreferredSolutions'
 import { ResultDisclosure } from './ResultDisclosure'
 import { api, ApiError } from '../lib/api'
+import { readExerciseFilters } from '../lib/practice'
 import type { EvaluationResponse } from '../types/api'
 
 type RecorderStatus = 'active' | 'requesting' | 'recording' | 'evaluating' | 'complete' | 'expired' | 'failed'
@@ -39,6 +40,7 @@ export function AudioRecorder({
   const navigate = useNavigate()
   const { search } = useLocation()
   const listPath = `/practice/${sourceCode}/${targetCode}/exercises`
+  const { level, topics } = readExerciseFilters(new URLSearchParams(search))
   const [status, setStatus] = useState<RecorderStatus>('active')
   const [remainingSeconds, setRemainingSeconds] = useState(timeLimitSeconds)
   const [feedbackLanguage, setFeedbackLanguage] = useState<'en' | 'bn'>('en')
@@ -282,7 +284,7 @@ export function AudioRecorder({
   async function openNextExercise() {
     setNextExerciseStatus('loading')
     try {
-      const nextId = await api.getNextExercise(sourceCode, targetCode, exerciseId, accessToken)
+      const nextId = await api.getNextExercise(sourceCode, targetCode, exerciseId, accessToken, level, topics)
       if (!mountedRef.current) return
       if (nextId === null) {
         setNextExerciseStatus('empty')
@@ -476,7 +478,9 @@ export function AudioRecorder({
           </div>
           {nextExerciseStatus === 'empty' && (
             <p className="status-message" role="status">
-              {result.saved ? 'All exercises for this language completed.' : 'You’ve reached the last public exercise.'}
+              {level || topics.length > 0
+                ? 'There are no more exercises matching your filters.'
+                : result.saved ? 'All exercises for this language completed.' : 'You’ve reached the last public exercise.'}
             </p>
           )}
           {nextExerciseStatus === 'error' && (

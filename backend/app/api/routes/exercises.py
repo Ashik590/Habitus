@@ -65,6 +65,21 @@ def enforce_exercise_access(user: User | None, exercise: Exercise) -> None:
         )
 
 
+def exercise_catalog_filters(
+    source: Language, target: Language, level: CEFRLevel | None, topic: list[str] | None,
+):
+    filters = [
+        Exercise.is_active.is_(True),
+        Exercise.source_language_id == source.language_id,
+        Exercise.target_language_id == target.language_id,
+    ]
+    if level is not None:
+        filters.append(Exercise.level == level)
+    if topic:
+        filters.append(Exercise.topic_id.in_(select(Topic.topic_id).where(Topic.slug.in_(topic))))
+    return filters
+
+
 @router.get("", response_model=ExerciseListResponse)
 async def list_exercises(
     source_code: str,
@@ -78,15 +93,7 @@ async def list_exercises(
 ) -> ExerciseListResponse:
     source, target = await resolve_language_pair(session, source_code, target_code)
     enforce_native_language(current_user, source)
-    filters = [
-        Exercise.is_active.is_(True),
-        Exercise.source_language_id == source.language_id,
-        Exercise.target_language_id == target.language_id,
-    ]
-    if level is not None:
-        filters.append(Exercise.level == level)
-    if topic:
-        filters.append(Exercise.topic_id.in_(select(Topic.topic_id).where(Topic.slug.in_(topic))))
+    filters = exercise_catalog_filters(source, target, level, topic)
 
     score_col = (
         UserExercise.overall_score if current_user is not None else literal(None)
@@ -144,17 +151,15 @@ async def get_next_exercise(
     exercise_id: int,
     session: AsyncSession = Depends(get_database_session),
     current_user: User | None = Depends(get_optional_current_user),
+    level: Annotated[CEFRLevel | None, Query()] = None,
+    topic: Annotated[list[str] | None, Query()] = None,
 ) -> int | None:
     source, target = await resolve_language_pair(session, source_code, target_code)
     enforce_native_language(current_user, source)
 
     candidates = (
         select(Exercise.exercise_id)
-        .where(
-            Exercise.is_active.is_(True),
-            Exercise.source_language_id == source.language_id,
-            Exercise.target_language_id == target.language_id,
-        )
+        .where(*exercise_catalog_filters(source, target, level, topic))
         .order_by(Exercise.exercise_id)
         .limit(1)
     )

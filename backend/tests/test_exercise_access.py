@@ -155,8 +155,11 @@ class ExerciseAccessTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_member_next_exercise_skips_saved_results_and_wraps(self):
         self.session.scalar.return_value = None
+        topics = ["travel", "restaurants-cafes"]
         with patch.object(exercises, "resolve_language_pair", return_value=(self.source, self.target)):
-            next_id = await exercises.get_next_exercise("bn", "en", 10, self.session, self.user)
+            next_id = await exercises.get_next_exercise(
+                "bn", "en", 10, self.session, self.user, level="A2", topic=topics,
+            )
 
         self.assertIsNone(next_id)
         self.session.scalar.assert_awaited_once()
@@ -169,6 +172,10 @@ class ExerciseAccessTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("user_exercises.user_id =", sql)
         self.assertIn(self.user.user_id, query.params.values())
         self.assertNotIn("exercises.is_public", sql)
+        self.assertEqual(sql.count("exercises.level ="), 2)
+        self.assertEqual(sql.count("exercises.topic_id IN (SELECT topics.topic_id"), 2)
+        self.assertIn("A2", query.params.values())
+        self.assertIn(topics, query.params.values())
 
     async def test_guest_can_open_public_exercise(self):
         self.session.scalar.return_value = self.exercise(True)

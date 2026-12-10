@@ -94,6 +94,13 @@ async function request<T>(
 
 let cachedLanguages: Promise<Language[]> | null = null
 
+function exerciseFilterParams(level: CefrLevel | undefined, topics: readonly string[]) {
+  const params = new URLSearchParams()
+  if (level) params.set('level', level)
+  for (const topic of topics) params.append('topic', topic)
+  return params
+}
+
 export const api = {
   getLanguages: () => {
     if (!cachedLanguages) {
@@ -139,9 +146,7 @@ export const api = {
     limit = 20,
     topics: readonly string[] = [],
   ) => {
-    const params = new URLSearchParams()
-    if (level) params.append('level', level)
-    for (const topic of topics) params.append('topic', topic)
+    const params = exerciseFilterParams(level, topics)
     if (offset > 0) params.append('offset', String(offset))
     if (limit !== 20) params.append('limit', String(limit))
     const query = params.toString() ? `?${params.toString()}` : ''
@@ -152,7 +157,11 @@ export const api = {
     )
   },
   getExercise: (sourceCode: string, targetCode: string, id: string, token?: string | null) => request<Exercise>(`/practice/${sourceCode}/${targetCode}/exercises/${id}`, {}, token),
-  getNextExercise: (sourceCode: string, targetCode: string, id: number, token?: string | null) => request<number | null>(`/practice/${sourceCode}/${targetCode}/exercises/${id}/next`, {}, token),
+  getNextExercise: (sourceCode: string, targetCode: string, id: number, token?: string | null, level?: CefrLevel, topics: readonly string[] = []) => {
+    const params = exerciseFilterParams(level, topics).toString()
+    const query = params ? `?${params}` : ''
+    return request<number | null>(`/practice/${sourceCode}/${targetCode}/exercises/${id}/next${query}`, {}, token)
+  },
   studyExercise: (sourceCode: string, targetCode: string, id: string, token?: string | null) => request<ExerciseStudy>(`/practice/${sourceCode}/${targetCode}/exercises/${id}/study`, {}, token),
   getSavedResult: (sourceCode: string, targetCode: string, id: string, token: string) => request<SavedEvaluation>(`/practice/${sourceCode}/${targetCode}/exercises/${id}/result`, {}, token),
   getStatistics: (sourceCode: string, targetCode: string, token: string) => request<Statistics>(`/users/me/practice/${sourceCode}/${targetCode}/statistics`, {}, token),

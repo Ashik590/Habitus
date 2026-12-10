@@ -3,11 +3,11 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { useAuth } from '../auth/useAuth'
 import { ExerciseAccessNotice, ExerciseLockIcon } from '../components/ExerciseAccessNotice'
 import { api } from '../lib/api'
-import { BENGALI_CODE, practiceExercisesPath } from '../lib/practice'
+import { BENGALI_CODE, practiceExercisesPath, practiceLevels, readExerciseFilters } from '../lib/practice'
 import { topics } from '../lib/topics'
 import type { CefrLevel, ExerciseSummary, Language } from '../types/api'
 
-const levels: Array<CefrLevel | 'All'> = ['All', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+const levels = ['All', ...practiceLevels] as const
 const languageNames: Record<string, string> = {
   en: 'English',
   de: 'German',
@@ -19,12 +19,12 @@ export function ExercisesPage() {
   const { user, isInitializing, updateTargetLanguage } = useAuth()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const selectedLevel = levels.find((level) => level === searchParams.get('level')) ?? 'All'
+  const { level, topics: selectedTopics } = readExerciseFilters(searchParams)
+  const selectedLevel = level ?? 'All'
   const [topicsOpen, setTopicsOpen] = useState(false)
   const [practiceLanguages, setPracticeLanguages] = useState<Language[]>([])
   const [savingLanguage, setSavingLanguage] = useState(false)
   const [languageError, setLanguageError] = useState('')
-  const selectedTopics = [...new Set(searchParams.getAll('topic').filter(Boolean))].sort()
 
   useEffect(() => {
     let cancelled = false
