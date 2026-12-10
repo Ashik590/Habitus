@@ -3,15 +3,16 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { PreferredSolutions } from '../components/PreferredSolutions'
 import { ResultDisclosure } from '../components/ResultDisclosure'
+import { ScoreBar } from '../components/ScoreBar'
 import { api } from '../lib/api'
 import { BENGALI_CODE, hasBengaliPractice, practiceExercisesPath } from '../lib/practice'
 import type { SavedEvaluation } from '../types/api'
 
 const metrics = [
-  ['accuracy_score', 'Accuracy'],
-  ['grammar_score', 'Grammar'],
-  ['naturalness_score', 'Naturalness'],
-  ['fluency_score', 'Fluency'],
+  ['accuracy_score', 'Accuracy', 'rose'],
+  ['grammar_score', 'Grammar', 'gold'],
+  ['naturalness_score', 'Naturalness', 'gold'],
+  ['fluency_score', 'Fluency', 'purple'],
 ] as const
 
 export function ExerciseResultPage() {
@@ -53,7 +54,7 @@ function SavedResult({ result, sourceCode, targetCode, exercisePath, listPath, l
 }) {
   const completedDate = result.completed_at ? new Date(result.completed_at) : null
   return (
-    <section className="practice-card saved-result">
+    <section className="practice-card saved-result saved-result--overview">
       <div className="practice-card-top">
         <Link className="back-link" to={listPath}>← {listLabel}</Link>
         <div className="practice-meta">
@@ -70,13 +71,10 @@ function SavedResult({ result, sourceCode, targetCode, exercisePath, listPath, l
           <>Completed <time dateTime={result.completed_at ?? undefined}>{new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'long' }).format(completedDate)}</time></>
         ) : 'Completion time was not recorded for this older result.'}
       </p>
-      <div className="recognized-answer saved-result-source">
-        <span>Exercise prompt</span>
-        <strong lang={sourceCode}>{result.source_text}</strong>
-      </div>
-      <div className="evaluation-result">
-        <div className="overall-score">
-          <span>Overall score</span><strong>{result.overall_score.toFixed(1)}</strong><small>Out of 100</small>
+      <div className="saved-result-comparison">
+        <div className="recognized-answer saved-result-source">
+          <span>Exercise prompt</span>
+          <strong lang={sourceCode}>{result.source_text}</strong>
         </div>
         <div className="recognized-answer">
           <span>Detected speech</span>
@@ -84,23 +82,37 @@ function SavedResult({ result, sourceCode, targetCode, exercisePath, listPath, l
             ? <strong lang={targetCode}>“{result.recognized_translation}”</strong>
             : <p className="form-hint">Speech was not saved with this older result.</p>}
         </div>
-        <div className="score-grid">
-          {metrics.map(([metric, label]) => <div key={metric}><span>{label}</span><strong>{result[metric]}</strong></div>)}
+      </div>
+      <div className="saved-result-layout">
+        <div className="saved-result-scoreboard">
+          <div className="overall-score">
+            <span>Overall score</span>
+            <div><strong>{result.overall_score.toFixed(1)}</strong> <small>/ 100</small></div>
+          </div>
+          <div className="saved-result-metrics">
+            {metrics.map(([metric, label, tone]) => (
+              <ScoreBar key={metric} label={label} tone={tone} score={result[metric]} />
+            ))}
+          </div>
         </div>
-        <ResultDisclosure label="Feedback">
-          <div className="feedback-box">
-            <h2>Feedback</h2>
-            {result.feedback === null ? <p>Feedback was not saved with this older result.</p>
-              : result.feedback.length ? <ul>{result.feedback.map((item, index) => <li key={index}>{item}</li>)}</ul>
-                : <p>No significant problems detected.</p>}
-          </div>
-        </ResultDisclosure>
-        <ResultDisclosure label="Preferred solutions">
-          <div className="translations">
-            <h2>Preferred solutions</h2>
-            <PreferredSolutions solutions={result.preferred_solutions} solutionLevels={result.preferred_solution_levels} language={targetCode} />
-          </div>
-        </ResultDisclosure>
+        <div className="saved-result-review">
+          <ResultDisclosure label="Feedback">
+            <div className="feedback-box">
+              <h2>Feedback</h2>
+              {result.feedback === null ? <p>Feedback was not saved with this older result.</p>
+                : result.feedback.length ? <ul>{result.feedback.map((item, index) => <li key={index}>{item}</li>)}</ul>
+                  : <p>No significant problems detected.</p>}
+            </div>
+          </ResultDisclosure>
+          <ResultDisclosure label="Preferred solutions">
+            <div className="translations">
+              <h2>Preferred solutions</h2>
+              <PreferredSolutions solutions={result.preferred_solutions} solutionLevels={result.preferred_solution_levels} language={targetCode} />
+            </div>
+          </ResultDisclosure>
+        </div>
+      </div>
+      <div className="saved-result-footer">
         {exercisePath && <p className="form-hint saved-result-note">Your next completed attempt replaces this saved result.</p>}
         <div className="button-row action-footer">
           {exercisePath && <Link className="button" to={exercisePath}>Practise again</Link>}
