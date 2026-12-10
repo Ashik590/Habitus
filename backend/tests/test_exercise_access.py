@@ -138,6 +138,38 @@ class ExerciseAccessTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn(topics, query.params.values())
             self.assertIn("A2", query.params.values())
 
+    async def test_guest_next_exercise_is_public_and_later_in_the_same_pair(self):
+        self.session.scalar.return_value = 12
+        with patch.object(exercises, "resolve_language_pair", return_value=(self.source, self.target)):
+            next_id = await exercises.get_next_exercise("bn", "en", 10, self.session, None)
+
+        self.assertEqual(next_id, 12)
+        self.session.scalar.assert_awaited_once()
+        sql = str(self.session.scalar.await_args.args[0].compile(dialect=postgresql.dialect()))
+        self.assertIn("exercises.is_public IS true", sql)
+        self.assertIn("exercises.is_active IS true", sql)
+        self.assertIn("exercises.source_language_id =", sql)
+        self.assertIn("exercises.target_language_id =", sql)
+        self.assertIn("exercises.exercise_id >", sql)
+        self.assertNotIn("user_exercises", sql)
+
+    async def test_member_next_exercise_skips_saved_results_and_wraps(self):
+        self.session.scalar.return_value = None
+        with patch.object(exercises, "resolve_language_pair", return_value=(self.source, self.target)):
+            next_id = await exercises.get_next_exercise("bn", "en", 10, self.session, self.user)
+
+        self.assertIsNone(next_id)
+        self.session.scalar.assert_awaited_once()
+        query = self.session.scalar.await_args.args[0].compile(dialect=postgresql.dialect())
+        sql = str(query)
+        self.assertIn("coalesce(", sql)
+        self.assertIn("exercises.exercise_id >", sql)
+        self.assertIn("exercises.exercise_id <", sql)
+        self.assertRegex(sql, r"NOT\s+\(?EXISTS")
+        self.assertIn("user_exercises.user_id =", sql)
+        self.assertIn(self.user.user_id, query.params.values())
+        self.assertNotIn("exercises.is_public", sql)
+
     async def test_guest_can_open_public_exercise(self):
         self.session.scalar.return_value = self.exercise(True)
         response = await self.detail()

@@ -137,6 +137,42 @@ async def list_exercises(
     )
 
 
+@router.get("/{exercise_id}/next", response_model=int | None)
+async def get_next_exercise(
+    source_code: str,
+    target_code: str,
+    exercise_id: int,
+    session: AsyncSession = Depends(get_database_session),
+    current_user: User | None = Depends(get_optional_current_user),
+) -> int | None:
+    source, target = await resolve_language_pair(session, source_code, target_code)
+    enforce_native_language(current_user, source)
+
+    candidates = (
+        select(Exercise.exercise_id)
+        .where(
+            Exercise.is_active.is_(True),
+            Exercise.source_language_id == source.language_id,
+            Exercise.target_language_id == target.language_id,
+        )
+        .order_by(Exercise.exercise_id)
+        .limit(1)
+    )
+    if current_user is None:
+        return await session.scalar(
+            candidates.where(Exercise.is_public.is_(True), Exercise.exercise_id > exercise_id)
+        )
+
+    completed = select(UserExercise.exercise_id).where(
+        UserExercise.exercise_id == Exercise.exercise_id,
+        UserExercise.user_id == current_user.user_id,
+    ).exists()
+    unfinished = candidates.where(~completed)
+    following = unfinished.where(Exercise.exercise_id > exercise_id).scalar_subquery()
+    earlier = unfinished.where(Exercise.exercise_id < exercise_id).scalar_subquery()
+    return await session.scalar(select(func.coalesce(following, earlier)))
+
+
 async def load_accessible_exercise(
     source_code: str,
     target_code: str,

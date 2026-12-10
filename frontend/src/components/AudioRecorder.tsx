@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { PreferredSolutions } from './PreferredSolutions'
 import { ResultDisclosure } from './ResultDisclosure'
 import { api, ApiError } from '../lib/api'
@@ -36,12 +36,14 @@ export function AudioRecorder({
   accessToken,
   onPhaseChange,
 }: AudioRecorderProps) {
+  const navigate = useNavigate()
   const [status, setStatus] = useState<RecorderStatus>('active')
   const [remainingSeconds, setRemainingSeconds] = useState(timeLimitSeconds)
   const [feedbackLanguage, setFeedbackLanguage] = useState<'en' | 'bn'>('en')
   const [result, setResult] = useState<EvaluationResponse | null>(null)
   const [error, setError] = useState('')
   const [canRetryEvaluation, setCanRetryEvaluation] = useState(false)
+  const [nextExerciseStatus, setNextExerciseStatus] = useState<'idle' | 'loading' | 'empty' | 'error'>('idle')
 
   const statusRef = useRef<RecorderStatus>('active')
   const recorderRef = useRef<MediaRecorder | null>(null)
@@ -263,6 +265,7 @@ export function AudioRecorder({
     setCanRetryEvaluation(false)
     setError('')
     setResult(null)
+    setNextExerciseStatus('idle')
     updateStatus('active')
     startSessionTimer()
   }
@@ -271,6 +274,21 @@ export function AudioRecorder({
     const audio = pendingRecordingRef.current
     if (audio && statusRef.current === 'failed') {
       void evaluateRecording(audio)
+    }
+  }
+
+  async function openNextExercise() {
+    setNextExerciseStatus('loading')
+    try {
+      const nextId = await api.getNextExercise(sourceCode, targetCode, exerciseId, accessToken)
+      if (!mountedRef.current) return
+      if (nextId === null) {
+        setNextExerciseStatus('empty')
+        return
+      }
+      navigate(`/practice/${sourceCode}/${targetCode}/exercises/${nextId}`)
+    } catch {
+      if (mountedRef.current) setNextExerciseStatus('error')
     }
   }
 
@@ -432,7 +450,17 @@ export function AudioRecorder({
             </ResultDisclosure>
           )}
           <div className="button-row action-footer">
-            <button className="button" type="button" onClick={handleReset}>
+            {result.is_valid_response && nextExerciseStatus !== 'empty' && (
+              <button className="button" type="button" disabled={nextExerciseStatus === 'loading'} onClick={() => void openNextExercise()}>
+                {nextExerciseStatus === 'loading' ? 'Finding next exercise…' : 'Next exercise →'}
+              </button>
+            )}
+            <button
+              className={result.is_valid_response ? 'button secondary' : 'button'}
+              type="button"
+              disabled={nextExerciseStatus === 'loading'}
+              onClick={handleReset}
+            >
               Practice Again
             </button>
             {result.saved && (
@@ -444,6 +472,14 @@ export function AudioRecorder({
               All Exercises
             </a>
           </div>
+          {nextExerciseStatus === 'empty' && (
+            <p className="status-message" role="status">
+              {result.saved ? 'All exercises for this language completed.' : 'You’ve reached the last public exercise.'}
+            </p>
+          )}
+          {nextExerciseStatus === 'error' && (
+            <p className="status-message error" role="status">Could not find the next exercise. Please try again.</p>
+          )}
         </section>
       )}
     </div>
