@@ -173,21 +173,29 @@ class GeminiAudioEvaluationTests(unittest.TestCase):
             level="A1",
         )
 
-    def evaluate_recording(self, response=VALID_EVALUATION):
+    def evaluate_recording(self, response=VALID_EVALUATION, *, mime_type="audio/webm"):
         with (
             patch.object(evaluation.settings, "gemini_api_key", "offline-test-key"),
-            patch.object(evaluation, "_normalize_audio", return_value=(b"audio", "audio/wav", "wav")),
+            patch.object(
+                evaluation, "_normalize_audio", return_value=(b"wav audio", "audio/wav", "wav"),
+            ) as normalize,
             patch.object(evaluation, "_generate_evaluation", return_value=SimpleNamespace(
                 text=json.dumps(response),
             )) as generate,
         ):
             result = evaluation._evaluate_audio_sync(
-                self.exercise, b"recording", "audio/webm", "en",
+                self.exercise, b"recording", mime_type, "en",
             )
         generate.assert_called_once()
         contents = generate.call_args.kwargs["contents"]
         self.assertEqual(len(contents), 2)
-        self.assertEqual(contents[0].inline_data.data, b"audio")
+        audio = contents[0].inline_data
+        if mime_type == "audio/webm":
+            normalize.assert_not_called()
+            self.assertEqual((audio.data, audio.mime_type), (b"recording", "audio/webm"))
+        else:
+            normalize.assert_called_once_with(b"recording", mime_type)
+            self.assertEqual((audio.data, audio.mime_type), (b"wav audio", "audio/wav"))
         return result, contents[1]
 
     def test_request_includes_audio_and_source_but_not_preferred_solutions(self):
@@ -197,10 +205,21 @@ class GeminiAudioEvaluationTests(unittest.TestCase):
         self.assertNotIn("BROWSER TRANSCRIPT", prompt)
         self.assertEqual(result.recognized_translation, "I go to school.")
 
+    def test_mp4_recordings_are_normalized_to_wav(self):
+        self.evaluate_recording(mime_type="audio/mp4")
+
     def test_changing_stored_solutions_does_not_change_the_prompt(self):
         original = evaluation.build_evaluation_prompt(self.exercise, "en")
         self.exercise.solutions = [{"text": "A completely different answer."}]
         self.assertEqual(original, evaluation.build_evaluation_prompt(self.exercise, "en"))
+
+    def test_feedback_can_include_more_than_five_issues(self):
+        feedback = [f"Issue {number}" for number in range(1, 7)]
+        response = {**VALID_EVALUATION, "feedback": feedback}
+
+        result, _ = self.evaluate_recording(response)
+
+        self.assertEqual(result.feedback, feedback)
 
     def test_unrelated_speech_returned_by_gemini_is_not_replaced(self):
         response = {

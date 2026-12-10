@@ -23,7 +23,7 @@ class GeminiEvaluation(BaseModel):
     grammar_score: int = Field(ge=0, le=100)
     naturalness_score: int = Field(ge=0, le=100)
     fluency_score: int = Field(ge=0, le=100)
-    feedback: list[str] = Field(max_length=5)
+    feedback: list[str]
     recommended_translations: list[str] = Field(min_length=1, max_length=3)
 
     @model_validator(mode="after")
