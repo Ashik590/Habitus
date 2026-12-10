@@ -229,5 +229,7 @@ async def evaluate_exercise(
         overall_score=float(overall_score),
         feedback=evaluation.feedback,
         recommended_translations=evaluation.recommended_translations,
+        preferred_solutions=exercise.preferred_solutions,
+        preferred_solution_levels=exercise.preferred_solution_levels,
         saved=should_save,
     )

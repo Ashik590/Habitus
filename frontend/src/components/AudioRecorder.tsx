@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { PreferredSolutions } from './PreferredSolutions'
 import { ResultDisclosure } from './ResultDisclosure'
 import { api, ApiError } from '../lib/api'
 import type { EvaluationResponse } from '../types/api'
@@ -419,14 +420,14 @@ export function AudioRecorder({
               )}
             </div>
           </ResultDisclosure>
-          {result.is_valid_response && result.recommended_translations.length > 0 && (
-            <ResultDisclosure label="Recommended translations">
+          {result.is_valid_response && (
+            <ResultDisclosure label="Preferred solutions">
               <div className="translations">
-                <ul>
-                  {result.recommended_translations.map((translation) => (
-                    <li key={translation} lang={targetCode}>{translation}</li>
-                  ))}
-                </ul>
+                <PreferredSolutions
+                  solutions={result.preferred_solutions}
+                  solutionLevels={result.preferred_solution_levels}
+                  language={targetCode}
+                />
               </div>
             </ResultDisclosure>
           )}

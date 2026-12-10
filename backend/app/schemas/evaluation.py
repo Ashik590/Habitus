@@ -51,6 +51,8 @@ class EvaluationResponse(BaseModel):
     overall_score: float
     feedback: list[str]
     recommended_translations: list[str]
+    preferred_solutions: list[str]
+    preferred_solution_levels: dict[str, CEFRLevel] | None = None
     saved: bool
 
 

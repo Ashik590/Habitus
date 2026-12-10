@@ -175,7 +175,9 @@ class ExerciseAccessTests(unittest.IsolatedAsyncioTestCase):
         self.upload.read.assert_not_awaited()
 
     async def test_guest_can_evaluate_public_sample_without_saving_a_score(self):
-        self.session.scalar.return_value = self.exercise(True)
+        exercise = self.exercise(True)
+        exercise.solutions = [{"text": "I attend school.", "level": "A2"}]
+        self.session.scalar.return_value = exercise
         with (
             patch.object(evaluations, "evaluate_audio", new_callable=AsyncMock, return_value=self.evaluation) as provider,
             patch.object(evaluations, "save_authenticated_result", new_callable=AsyncMock) as save,
@@ -184,6 +186,8 @@ class ExerciseAccessTests(unittest.IsolatedAsyncioTestCase):
         provider.assert_awaited_once()
         save.assert_not_awaited()
         self.assertFalse(response.saved)
+        self.assertEqual(response.preferred_solutions, ["I attend school."])
+        self.assertEqual(response.preferred_solution_levels, {"I attend school.": "A2"})
         self.upload.close.assert_awaited_once()
 
     async def test_signed_in_user_can_evaluate_locked_exercise_and_save_score(self):

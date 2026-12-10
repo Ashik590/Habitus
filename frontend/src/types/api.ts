@@ -92,6 +92,8 @@ export interface EvaluationResponse {
   overall_score: number
   feedback: string[]
   recommended_translations: string[]
+  preferred_solutions: string[]
+  preferred_solution_levels?: Record<string, CefrLevel> | null
   saved: boolean
 }
 
