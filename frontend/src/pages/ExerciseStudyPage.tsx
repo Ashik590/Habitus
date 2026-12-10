@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { ExerciseAccessNotice } from '../components/ExerciseAccessNotice'
 import { PreferredSolutions } from '../components/PreferredSolutions'
@@ -8,6 +8,7 @@ import type { ExerciseStudy } from '../types/api'
 
 export function ExerciseStudyPage() {
   const { sourceCode = 'bn', targetCode = 'en', exerciseId } = useParams()
+  const { search } = useLocation()
   const { user, accessToken } = useAuth()
   const requestKey = JSON.stringify([sourceCode, targetCode, exerciseId, user?.user_id])
   const [load, setLoad] = useState<{
@@ -40,18 +41,18 @@ export function ExerciseStudyPage() {
   if (load.key !== requestKey) return <p className="status-message">Loading study exercise…</p>
   if (load.requiresLogin) return (
     <section className="practice-card">
-      <ExerciseAccessNotice exercisePath={`${practicePath}/study`} />
-      <Link className="back-link" to={listPath}>← All exercises</Link>
+      <ExerciseAccessNotice exercisePath={`${practicePath}/study${search}`} />
+      <Link className="back-link" to={listPath + search}>← All exercises</Link>
     </section>
   )
   if (load.error || !load.exercise) return (
     <section className="practice-card">
       <p className="status-message error">{load.error || 'Exercise unavailable.'}</p>
-      <Link className="back-link" to={listPath}>← All exercises</Link>
+      <Link className="back-link" to={listPath + search}>← All exercises</Link>
     </section>
   )
   return (
-    <StudyContent key={requestKey} exercise={load.exercise} sourceCode={sourceCode} targetCode={targetCode} listPath={listPath} practicePath={practicePath} />
+    <StudyContent key={requestKey} exercise={load.exercise} sourceCode={sourceCode} targetCode={targetCode} listPath={listPath + search} practicePath={practicePath + search} />
   )
 }
 

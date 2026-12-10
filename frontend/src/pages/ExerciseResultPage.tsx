@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { PreferredSolutions } from '../components/PreferredSolutions'
 import { ResultDisclosure } from '../components/ResultDisclosure'
@@ -16,13 +16,15 @@ const metrics = [
 
 export function ExerciseResultPage() {
   const { sourceCode = 'bn', targetCode = 'en', exerciseId } = useParams()
+  const { search } = useLocation()
   const { accessToken, user } = useAuth()
   const key = JSON.stringify([sourceCode, targetCode, exerciseId, user?.user_id])
   const [load, setLoad] = useState<{ key: string; result: SavedEvaluation | null; error: string }>({ key: '', result: null, error: '' })
   const canPractiseAgain = user && hasBengaliPractice(user) && sourceCode === BENGALI_CODE && targetCode !== BENGALI_CODE
-  const listPath = canPractiseAgain ? practiceExercisesPath(targetCode) : '/profile'
+  const practicePath = practiceExercisesPath(targetCode)
+  const listPath = canPractiseAgain ? practicePath + search : '/profile'
   const listLabel = canPractiseAgain ? 'All exercises' : 'Dashboard'
-  const exercisePath = canPractiseAgain ? `${listPath}/${exerciseId}` : null
+  const exercisePath = canPractiseAgain ? `${practicePath}/${exerciseId}${search}` : null
 
   useEffect(() => {
     if (!exerciseId || !accessToken) return

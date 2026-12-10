@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { PreferredSolutions } from './PreferredSolutions'
 import { ResultDisclosure } from './ResultDisclosure'
 import { api, ApiError } from '../lib/api'
@@ -37,6 +37,8 @@ export function AudioRecorder({
   onPhaseChange,
 }: AudioRecorderProps) {
   const navigate = useNavigate()
+  const { search } = useLocation()
+  const listPath = `/practice/${sourceCode}/${targetCode}/exercises`
   const [status, setStatus] = useState<RecorderStatus>('active')
   const [remainingSeconds, setRemainingSeconds] = useState(timeLimitSeconds)
   const [feedbackLanguage, setFeedbackLanguage] = useState<'en' | 'bn'>('en')
@@ -286,7 +288,7 @@ export function AudioRecorder({
         setNextExerciseStatus('empty')
         return
       }
-      navigate(`/practice/${sourceCode}/${targetCode}/exercises/${nextId}`)
+      navigate(`${listPath}/${nextId}${search}`)
     } catch {
       if (mountedRef.current) setNextExerciseStatus('error')
     }
@@ -377,9 +379,9 @@ export function AudioRecorder({
                   Record again
                 </button>
               )}
-              <a className="button secondary" href={`/practice/${sourceCode}/${targetCode}/exercises`}>
+              <Link className="button secondary" to={listPath + search}>
                 Back to exercises
-              </a>
+              </Link>
             </div>
             {canRetryEvaluation && (
               <p className="recovery-discard-note">Refreshing or leaving this page will discard your recording.</p>
@@ -464,13 +466,13 @@ export function AudioRecorder({
               Practice Again
             </button>
             {result.saved && (
-              <Link className="button secondary" to={`/practice/${sourceCode}/${targetCode}/exercises/${exerciseId}/result`}>
+              <Link className="button secondary" to={`${listPath}/${exerciseId}/result${search}`}>
                 View saved result
               </Link>
             )}
-            <a className="button secondary" href={`/practice/${sourceCode}/${targetCode}/exercises`}>
+            <Link className="button secondary" to={listPath + search}>
               All Exercises
-            </a>
+            </Link>
           </div>
           {nextExerciseStatus === 'empty' && (
             <p className="status-message" role="status">

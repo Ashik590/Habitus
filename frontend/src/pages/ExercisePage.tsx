@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { AudioRecorder } from '../components/AudioRecorder'
 import { ExerciseAccessNotice } from '../components/ExerciseAccessNotice'
@@ -22,11 +22,12 @@ interface ExerciseLoad {
 
 export function ExercisePage() {
   const { sourceCode = 'bn', targetCode = 'en', exerciseId } = useParams()
+  const { search } = useLocation()
   const { accessToken, user, isInitializing } = useAuth()
   const [load, setLoad] = useState<ExerciseLoad>({ key: '', exercise: null, error: '', requiresLogin: false })
   const [isFinished, setIsFinished] = useState(false)
-  const exercisePath = `/practice/${sourceCode}/${targetCode}/exercises/${exerciseId}`
-  const listPath = `/practice/${sourceCode}/${targetCode}/exercises`
+  const exercisePath = `/practice/${sourceCode}/${targetCode}/exercises/${exerciseId}${search}`
+  const listPath = `/practice/${sourceCode}/${targetCode}/exercises${search}`
   const requestKey = JSON.stringify([sourceCode, targetCode, exerciseId, user?.user_id ?? null])
 
   useEffect(() => {
@@ -68,7 +69,7 @@ export function ExercisePage() {
   return (
     <section className="practice-card">
       <div className="practice-card-top">
-        <Link className="back-link" to={`/practice/${sourceCode}/${targetCode}/exercises`}>← All exercises</Link>
+        <Link className="back-link" to={listPath}>← All exercises</Link>
         <div className="practice-meta">
           <span className={`level-badge level-${exercise.level.toLowerCase()}`}>{exercise.level}</span>
           {exercise.topic_name && <span className="exercise-topic-badge">{exercise.topic_name}</span>}

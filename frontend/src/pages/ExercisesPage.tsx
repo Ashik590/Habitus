@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { ExerciseAccessNotice, ExerciseLockIcon } from '../components/ExerciseAccessNotice'
 import { api } from '../lib/api'
@@ -19,7 +19,7 @@ export function ExercisesPage() {
   const { user, isInitializing, updateTargetLanguage } = useAuth()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const [selectedLevel, setSelectedLevel] = useState<CefrLevel | 'All'>('All')
+  const selectedLevel = levels.find((level) => level === searchParams.get('level')) ?? 'All'
   const [topicsOpen, setTopicsOpen] = useState(false)
   const [practiceLanguages, setPracticeLanguages] = useState<Language[]>([])
   const [savingLanguage, setSavingLanguage] = useState(false)
@@ -63,6 +63,13 @@ export function ExercisesPage() {
     setSearchParams(next, { replace: true })
   }
 
+  function updateLevel(level: CefrLevel | 'All') {
+    const next = new URLSearchParams(searchParams)
+    if (level === 'All') next.delete('level')
+    else next.set('level', level)
+    if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true })
+  }
+
   const targetLanguageName = practiceLanguages.find((language) => language.code === targetCode)?.name
     ?? languageNames[targetCode]
     ?? targetCode.toUpperCase()
@@ -95,7 +102,7 @@ export function ExercisesPage() {
           {languageError && <p className="form-hint exercise-language-error" role="status">{languageError}</p>}
           <div className="level-filter" aria-label="Filter by CEFR level">
             {levels.map((level) => (
-              <button className={level === selectedLevel ? 'active' : ''} key={level} type="button" aria-pressed={level === selectedLevel} onClick={() => setSelectedLevel(level)}>{level}</button>
+              <button className={level === selectedLevel ? 'active' : ''} key={level} type="button" aria-pressed={level === selectedLevel} onClick={() => updateLevel(level)}>{level}</button>
             ))}
           </div>
         </div>
@@ -142,6 +149,7 @@ function ExerciseResults({ sourceCode, targetCode, level, topicQuery, clearTopic
   clearTopics: () => void
 }) {
   const { accessToken, user } = useAuth()
+  const { search } = useLocation()
   const selectedLevel = level === 'All' ? undefined : level
   const [exercises, setExercises] = useState<ExerciseSummary[]>([])
   const [total, setTotal] = useState(0)
@@ -258,7 +266,7 @@ function ExerciseResults({ sourceCode, targetCode, level, topicQuery, clearTopic
               <>
                 <ExerciseAccessNotice
                   headingId="modal-title"
-                  exercisePath={`/practice/${sourceCode}/${targetCode}/exercises/${pendingExercise.exercise_id}`}
+                  exercisePath={`/practice/${sourceCode}/${targetCode}/exercises/${pendingExercise.exercise_id}${search}`}
                 />
                 <div className="modal-actions">
                   <button className="button secondary" type="button" onClick={() => setPendingExercise(null)}>Back to exercises</button>
@@ -288,14 +296,14 @@ function ExerciseResults({ sourceCode, targetCode, level, topicQuery, clearTopic
                   </button>
                   <Link
                     className="button secondary"
-                    to={`/practice/${sourceCode}/${targetCode}/exercises/${pendingExercise.exercise_id}/${user && pendingExercise.completed ? 'result' : 'study'}`}
+                    to={`/practice/${sourceCode}/${targetCode}/exercises/${pendingExercise.exercise_id}/${user && pendingExercise.completed ? 'result' : 'study'}${search}`}
                     onClick={() => setPendingExercise(null)}
                   >
                     View exercise
                   </Link>
                   <Link
                     className="button"
-                    to={`/practice/${sourceCode}/${targetCode}/exercises/${pendingExercise.exercise_id}`}
+                    to={`/practice/${sourceCode}/${targetCode}/exercises/${pendingExercise.exercise_id}${search}`}
                     onClick={() => setPendingExercise(null)}
                   >
                     {user && pendingExercise.completed ? 'Practise again' : "I'm Ready · Start"}
