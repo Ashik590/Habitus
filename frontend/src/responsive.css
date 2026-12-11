@@ -28,20 +28,16 @@
 @media (max-width: 960px) {
   .site-header {
     height: auto;
-    min-height: 76px;
+    min-height: 74px;
     flex-wrap: wrap;
     gap: 8px 16px;
-    padding-block: 12px;
+    padding-block: 10px;
     background-position: center top;
   }
 
-  .site-header.is-scrolled {
-    height: auto;
-    min-height: 60px;
-    padding-block: 4px;
-  }
-
-  .site-nav {
+  .site-nav,
+  .nav-primary-rail,
+  .nav-account-group {
     max-width: 100%;
     flex-wrap: wrap;
   }
@@ -79,15 +75,14 @@
     padding-block: 10px;
   }
 
-  .site-header.is-scrolled {
-    min-height: 0;
-    padding-block: 3px;
-  }
-
   .site-header > .brand {
     justify-self: start;
     margin: 0;
     padding: 6px 0;
+  }
+
+  .brand-tagline {
+    display: none;
   }
 
   .mobile-menu-toggle {
@@ -154,6 +149,11 @@
     border-top: 1px solid var(--rose-border);
   }
 
+  .nav-primary-rail,
+  .nav-account-group {
+    display: contents;
+  }
+
   .site-nav .nav-divider {
     display: none;
   }
@@ -165,6 +165,10 @@
     padding: 10px 12px;
     font-size: .9rem;
     white-space: normal;
+  }
+
+  .site-nav .nav-item::after {
+    display: none;
   }
 
   .site-nav .nav-cta-btn,
@@ -304,6 +308,17 @@
 }
 
 @media (max-width: 540px) {
+  .preview-card-header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .preview-orbit-chip {
+    left: 10px;
+    font-size: .72rem;
+    padding: 6px 12px;
+  }
+
   .modal-card {
     padding: 24px 20px;
   }

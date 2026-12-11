@@ -5,6 +5,7 @@ import { useAuth } from '../auth/useAuth'
 import { ScoreBar } from '../components/ScoreBar'
 import { ExerciseHistory } from '../components/ExerciseHistory'
 import { api, resolveMediaUrl } from '../lib/api'
+import { optimizeProfilePicture } from '../lib/image'
 import { BENGALI_CODE, hasBengaliPractice } from '../lib/practice'
 import type { Language, Statistics } from '../types/api'
 
@@ -107,7 +108,8 @@ export function ProfilePage() {
     setUpdatingPicture(true)
     setPictureError('')
     try {
-      await updateProfilePicture(picture)
+      const optimizedPicture = await optimizeProfilePicture(picture)
+      await updateProfilePicture(optimizedPicture)
     } catch (requestError) {
       setPictureError(
         requestError instanceof Error
@@ -248,7 +250,7 @@ export function ProfilePage() {
           <div className="personal-info-card">
             <div className="personal-hero">
               <div className={hasCustomProfilePicture ? 'user-avatar' : 'user-avatar user-avatar-default'} aria-hidden="true">
-                <img src={profilePictureUrl} alt="" />
+                <img src={profilePictureUrl} width={96} height={96} decoding="async" alt="" />
               </div>
               <div>
                 <span className="account-status">Active learner</span>
@@ -259,7 +261,7 @@ export function ProfilePage() {
             <div className="profile-photo-control">
               <div>
                 <strong>Profile picture</strong>
-                <span>JPEG, PNG, or WebP · 5 MB maximum</span>
+                <span>JPEG, PNG, or WebP · 5 MB max (auto-optimized)</span>
               </div>
               <div className="profile-photo-actions">
                 <label className="profile-photo-button">

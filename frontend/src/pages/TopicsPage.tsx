@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { TopicIllustration } from '../components/TopicIllustration'
@@ -24,8 +25,8 @@ export function TopicsPage() {
         </div>
       </div>
       <ul className="topics-grid">
-        {topics.map((topic) => (
-          <li key={topic.slug}>
+        {topics.map((topic, index) => (
+          <li key={topic.slug} style={{ '--stagger': `${Math.min(index, 11) * 35}ms` } as CSSProperties}>
             <Link className="topic-card" to={`${practicePath}?${new URLSearchParams({ topic: topic.slug })}`}>
               <TopicIllustration slug={topic.slug} />
               <span className="topic-card-caption">

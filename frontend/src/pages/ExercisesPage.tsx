@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { ExerciseAccessNotice, ExerciseLockIcon } from '../components/ExerciseAccessNotice'
@@ -214,13 +214,14 @@ function ExerciseResults({ sourceCode, targetCode, level, topicQuery, clearTopic
         </div>
       )}
       <div className="exercise-list">
-        {exercises.map((exercise) => {
+        {exercises.map((exercise, index) => {
           const isLocked = !user && (exercise.is_locked || !exercise.is_public)
           return (
             <button
               className={`exercise-row exercise-row-btn ${user && exercise.completed ? 'completed' : ''} ${isLocked ? 'locked' : ''}`}
               key={exercise.exercise_id}
               type="button"
+              style={{ '--stagger': `${Math.min(index, 10) * 28}ms` } as CSSProperties}
               onClick={() => setPendingExercise(exercise)}
               aria-label={isLocked ? `Exercise #${exercise.exercise_id}: ${exercise.title}, ${exercise.level}, log in to unlock` : undefined}
             >
@@ -302,7 +303,7 @@ function ExerciseResults({ sourceCode, targetCode, level, topicQuery, clearTopic
                     View exercise
                   </Link>
                   <Link
-                    className="button"
+                    className="button button-sheen"
                     to={`/practice/${sourceCode}/${targetCode}/exercises/${pendingExercise.exercise_id}${search}`}
                     onClick={() => setPendingExercise(null)}
                   >

@@ -1,7 +1,9 @@
+from io import BytesIO
 import logging
 from pathlib import Path
 
 import httpx
+from PIL import Image, ImageOps
 
 from app.core.config import settings
 
@@ -13,6 +15,8 @@ PROFILE_PICTURE_DIRECTORY = (
 )
 PROFILE_PICTURE_URL_PREFIX = "/media/profile-pictures"
 MAX_PROFILE_PICTURE_SIZE_BYTES = 5 * 1024 * 1024
+MAX_PROFILE_PICTURE_PIXELS = 25_000_000
+PROFILE_PICTURE_EDGE = 256
 
 
 def _supabase_storage_url() -> str:
@@ -35,6 +39,7 @@ async def store_profile_picture(filename: str, content: bytes, extension: str) -
                 headers={
                     "Authorization": f"Bearer {settings.supabase_service_role_key}",
                     "Content-Type": content_type,
+                    "cache-control": "31536000",
                     "x-upsert": "false",
                 },
             )
@@ -90,6 +95,28 @@ def detect_profile_picture_extension(content: bytes) -> str | None:
     ):
         return "webp"
     return None
+
+
+def optimize_profile_picture(content: bytes) -> bytes:
+    """Center-crop to a small square WebP, keeping smaller uploads at native size."""
+    try:
+        with Image.open(BytesIO(content), formats=("JPEG", "PNG", "WEBP")) as image:
+            if image.width * image.height > MAX_PROFILE_PICTURE_PIXELS:
+                raise ValueError("Profile pictures must be 25 megapixels or smaller.")
+            ImageOps.exif_transpose(image, in_place=True)
+            edge = min(PROFILE_PICTURE_EDGE, image.width, image.height)
+            mode = "RGBA" if "A" in image.getbands() or "transparency" in image.info else "RGB"
+            if image.mode == mode:
+                avatar = ImageOps.fit(image, (edge, edge), Image.Resampling.LANCZOS)
+            else:
+                with image.convert(mode) as converted:
+                    avatar = ImageOps.fit(converted, (edge, edge), Image.Resampling.LANCZOS)
+    except (OSError, SyntaxError, Image.DecompressionBombError) as exc:
+        raise ValueError("Choose a valid JPEG, PNG, or WebP image.") from exc
+
+    with avatar, BytesIO() as output:
+        avatar.save(output, format="WEBP", quality=92)
+        return output.getvalue()
 
 
 def delete_profile_picture(profile_picture_url: str | None) -> None:

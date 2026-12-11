@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { matchPath, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
+import defaultProfileAvatar from '../assets/default-profile-avatar.svg'
 import footerFlowers from '../assets/white-cosmos-balanced.png'
 import { useAuth } from '../auth/useAuth'
+import { resolveMediaUrl } from '../lib/api'
 
 function HabitusLogo() {
   return (
@@ -29,17 +31,38 @@ export function Layout() {
   const currentPractice = matchPath('/practice/:sourceCode/:targetCode/exercises/*', pathname)
 
   useEffect(() => {
-    let scrolled = window.scrollY > 48
-    function updateScrollState() {
-      const next = window.scrollY > (scrolled ? 16 : 48)
+    let scrolled = window.scrollY > 36
+    let frameId = 0
+
+    function applyScrollMetrics() {
+      frameId = 0
+      const scrollY = window.scrollY
+      const next = scrollY > (scrolled ? 14 : 36)
       if (next !== scrolled) {
         scrolled = next
         setIsScrolled(next)
       }
+
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight
+      const progress = maxScroll > 24 ? Math.min(1, Math.max(0, scrollY / maxScroll)) : 0
+      headerRef.current?.style.setProperty('--scroll-progress', progress.toFixed(4))
     }
-    window.addEventListener('scroll', updateScrollState, { passive: true })
-    return () => window.removeEventListener('scroll', updateScrollState)
-  }, [])
+
+    function scheduleScrollUpdate() {
+      if (!frameId) {
+        frameId = window.requestAnimationFrame(applyScrollMetrics)
+      }
+    }
+
+    applyScrollMetrics()
+    window.addEventListener('scroll', scheduleScrollUpdate, { passive: true })
+    window.addEventListener('resize', scheduleScrollUpdate, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', scheduleScrollUpdate)
+      window.removeEventListener('resize', scheduleScrollUpdate)
+      if (frameId) window.cancelAnimationFrame(frameId)
+    }
+  }, [pathname])
 
   useEffect(() => {
     if (pathname !== previousPath.current && navigationType !== 'POP') window.scrollTo(0, 0)
@@ -92,7 +115,9 @@ export function Layout() {
       <header className={`site-header${isScrolled ? ' is-scrolled' : ''}`} ref={headerRef}>
         <NavLink className="brand" to="/" onClick={() => setMobileMenuOpen(false)}>
           <HabitusLogo />
-          <span>Habitus</span>
+          <span className="brand-wordmark">
+            <span>Habitus</span>
+          </span>
         </NavLink>
         <button
           className="mobile-menu-toggle"
@@ -121,28 +146,42 @@ export function Layout() {
                 }
               }}
             >
-              <NavLink className="nav-item" to="/" end>Home</NavLink>
-              <NavLink className="nav-item" to="/practice">Practice</NavLink>
-              <NavLink className="nav-item" to="/topics" state={currentPractice?.params}>Topics</NavLink>
-              <NavLink className="nav-item" to="/about">About</NavLink>
+              <div className="nav-primary-rail">
+                <NavLink className="nav-item" to="/" end>Home</NavLink>
+                <NavLink className="nav-item" to="/practice">Practice</NavLink>
+                <NavLink className="nav-item" to="/topics" state={currentPractice?.params}>Topics</NavLink>
+                <NavLink className="nav-item" to="/about">About</NavLink>
+              </div>
+              <span className="nav-divider" aria-hidden="true" />
               {isInitializing ? null : user ? (
-                <>
-                  <NavLink className="nav-item" to="/profile">Dashboard</NavLink>
-                  <span className="nav-divider" aria-hidden="true" />
+                <div className="nav-account-group">
+                  <NavLink className="nav-item nav-dashboard-link" to="/profile">
+                    <span className="nav-user-chip" aria-hidden="true">
+                      <img
+                        src={user.profile_picture_url ? resolveMediaUrl(user.profile_picture_url) : defaultProfileAvatar}
+                        width={22}
+                        height={22}
+                        decoding="async"
+                        fetchPriority="low"
+                        alt=""
+                      />
+                    </span>
+                    <span>Dashboard</span>
+                  </NavLink>
                   <button className="nav-item nav-logout-btn" type="button" onClick={logout}>
                     Log out
                   </button>
-                </>
+                </div>
               ) : (
-                <>
+                <div className="nav-account-group">
                   <NavLink className="nav-item" to="/login">Log in</NavLink>
-                  <span className="nav-divider" aria-hidden="true" />
-                  <NavLink className="button small nav-cta-btn" to="/register">Create account</NavLink>
-                </>
+                  <NavLink className="button small nav-cta-btn button-sheen" to="/register">Create account</NavLink>
+                </div>
               )}
             </nav>
           </div>
         </div>
+        <span className="nav-scroll-progress" aria-hidden="true" />
       </header>
       <main className={pathname === '/' ? 'home-main' : 'page-container'}><Outlet /></main>
       <footer className="site-footer">

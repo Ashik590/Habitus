@@ -310,6 +310,14 @@ export function AudioRecorder({
             <strong>{remainingSeconds}</strong>
             <small>sec</small>
           </div>
+          <div className="countdown-progress" aria-hidden="true">
+            <div
+              className={`countdown-progress-fill ${remainingSeconds <= 5 ? 'urgent' : ''}`}
+              style={{
+                transform: `scaleX(${Math.max(0, Math.min(1, timeLimitSeconds > 0 ? remainingSeconds / timeLimitSeconds : 0))})`,
+              }}
+            />
+          </div>
         </div>
       )}
 
@@ -331,7 +339,15 @@ export function AudioRecorder({
 
       {status === 'recording' && (
         <button className="record-button recording" type="button" onClick={submitRecording}>
-          <span /> Finish & Submit Answer
+          <span />
+          Finish & Submit Answer
+          <em className="recorder-wave" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+          </em>
         </button>
       )}
 
@@ -349,7 +365,10 @@ export function AudioRecorder({
 
       {status === 'evaluating' && (
         <div className="status-message evaluation-wait" role="status" aria-atomic="true">
-          <p className="evaluation-wait-title">Evaluating your spoken answer…</p>
+          <p className="evaluation-wait-title">
+            <span className="evaluation-wait-dot" aria-hidden="true" />
+            Evaluating your spoken answer…
+          </p>
           <p className="evaluation-wait-note">
             Please allow at least 10 seconds for evaluation. It may take longer during
             busy periods. Keep this page open until your results appear.

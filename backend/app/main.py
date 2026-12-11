@@ -1,6 +1,7 @@
 from pathlib import Path
+from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -8,6 +9,17 @@ from fastapi.staticfiles import StaticFiles
 from app.api.router import api_router
 from app.core.config import settings
 from app.core.uploads import PROFILE_PICTURE_DIRECTORY, PROFILE_PICTURE_URL_PREFIX
+
+
+class ImmutableMediaStaticFiles(StaticFiles):
+    async def get_response(self, path: str, scope: Any) -> Response:
+        response = await super().get_response(path, scope)
+        if response.status_code == 200:
+            response.headers.setdefault(
+                "Cache-Control",
+                "public, max-age=31536000, immutable",
+            )
+        return response
 
 
 app = FastAPI(
@@ -27,7 +39,7 @@ app.add_middleware(
 PROFILE_PICTURE_DIRECTORY.mkdir(parents=True, exist_ok=True)
 app.mount(
     PROFILE_PICTURE_URL_PREFIX,
-    StaticFiles(directory=PROFILE_PICTURE_DIRECTORY),
+    ImmutableMediaStaticFiles(directory=PROFILE_PICTURE_DIRECTORY),
     name="profile-pictures",
 )
 

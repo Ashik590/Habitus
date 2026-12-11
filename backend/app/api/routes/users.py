@@ -2,6 +2,7 @@ from typing import Annotated
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 import httpx
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,6 +13,7 @@ from app.api.routes.exercises import resolve_language_pair
 from app.core.uploads import (
     MAX_PROFILE_PICTURE_SIZE_BYTES,
     detect_profile_picture_extension,
+    optimize_profile_picture,
     remove_stored_profile_picture,
     store_profile_picture,
 )
@@ -150,19 +152,26 @@ async def upload_profile_picture(
             detail="Profile pictures must be 5 MB or smaller.",
         )
 
-    extension = detect_profile_picture_extension(content)
-    if extension is None:
+    if detect_profile_picture_extension(content) is None:
         raise HTTPException(
             status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
             detail="Profile pictures must be JPEG, PNG, or WebP images.",
         )
 
-    filename = f"{current_user.user_id.hex}-{uuid4().hex}.{extension}"
+    try:
+        optimized_picture = await run_in_threadpool(optimize_profile_picture, content)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        ) from exc
+
+    filename = f"{current_user.user_id.hex}-{uuid4().hex}.webp"
     previous_picture_url = current_user.profile_picture_url
     new_picture_url: str | None = None
 
     try:
-        new_picture_url = await store_profile_picture(filename, content, extension)
+        new_picture_url = await store_profile_picture(filename, optimized_picture, "webp")
         current_user.profile_picture_url = new_picture_url
         await session.commit()
     except (OSError, httpx.HTTPError, RuntimeError) as exc:
