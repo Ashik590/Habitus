@@ -306,7 +306,7 @@ export function HomePage() {
     if (isDemoPaused || prefersReducedMotion()) return
     const timer = window.setInterval(() => {
       setActiveDemoIndex((prev) => (prev + 1) % heroDemos.length)
-    }, 5200)
+    }, 6000)
     return () => window.clearInterval(timer)
   }, [isDemoPaused])
 
@@ -373,12 +373,29 @@ export function HomePage() {
 
               <div className="hero-preview-card">
                 <div className="preview-card-header">
-                  <div className="preview-language-tag">
-                    <span className="preview-flag" aria-hidden="true">{activeDemo.flag}</span>
-                    <span>{activeDemo.languageLabel} · {activeDemo.levelBadge}</span>
+                  <div className="preview-crossfade-stack preview-language-stack">
+                    {heroDemos.map((demo, index) => {
+                      const isActive = index === activeDemoIndex
+                      return (
+                        <div
+                          key={demo.code}
+                          className={`preview-language-tag preview-crossfade-slot${isActive ? ' is-active' : ''}`}
+                          aria-hidden={!isActive}
+                        >
+                          <span className="preview-flag" aria-hidden="true">{demo.flag}</span>
+                          <span>{demo.languageLabel} · {demo.levelBadge}</span>
+                        </div>
+                      )
+                    })}
                   </div>
                   <div className="preview-header-right">
-                    <div className="preview-demo-switcher" role="group" aria-label="Preview practice language">
+                    <div
+                      className="preview-demo-switcher"
+                      role="group"
+                      aria-label="Preview practice language"
+                      style={{ '--active-demo-index': activeDemoIndex } as CSSProperties}
+                    >
+                      <span className="preview-demo-pill" aria-hidden="true" />
                       {heroDemos.map((demo, index) => (
                         <button
                           key={demo.code}
@@ -401,51 +418,88 @@ export function HomePage() {
                   </div>
                 </div>
 
-                <div className="preview-animated-body" key={activeDemo.code}>
-                  <p className="preview-prompt-label">Spoken Translation Prompt</p>
-                  <h2 className="preview-bengali-prompt" lang="bn">
-                    {activeDemo.bengaliPrompt}
-                  </h2>
+                <div className="preview-crossfade-stack preview-stage-grid">
+                  {heroDemos.map((demo, index) => {
+                    const isActive = index === activeDemoIndex
+                    return (
+                      <div
+                        key={demo.code}
+                        className={`preview-slide preview-crossfade-slot${isActive ? ' is-active' : ''}`}
+                        aria-hidden={!isActive}
+                      >
+                        <p className="preview-prompt-label">Spoken Translation Prompt</p>
+                        <h2 className="preview-bengali-prompt" lang="bn">
+                          {demo.bengaliPrompt}
+                        </h2>
 
-                  <div className="preview-speech-bubble">
-                    <div className="preview-mic-wrap" aria-hidden="true">
-                      <span className="preview-mic-ripple" />
-                      <div className="preview-mic-icon"><MicIcon /></div>
-                    </div>
-                    <p className="preview-speech-text" lang={activeDemo.code}>
-                      &ldquo;{activeDemo.spokenAnswer}&rdquo;
-                    </p>
-                  </div>
-
-                  <div className="preview-score-box">
-                    <div className="preview-score-header">
-                      <span>AI Diagnostics</span>
-                      <span className="preview-overall-score">{activeDemo.overall}%</span>
-                    </div>
-                    <div className="preview-score-grid">
-                      {activeDemo.metrics.map((metric, idx) => (
-                        <div className={`preview-score-item preview-score-item--${metric.tone}`} key={metric.label}>
-                          <small>{metric.label}</small>
-                          <strong>{metric.score}%</strong>
-                          <span className="preview-mini-track" aria-hidden="true">
-                            <span
-                              className={`preview-mini-fill preview-mini-fill--${metric.tone}`}
-                              style={{
-                                width: `${metric.score}%`,
-                                animationDelay: `${idx * 70}ms`,
-                              }}
-                            />
-                          </span>
+                        <div className="preview-speech-bubble">
+                          <div className="preview-mic-wrap" aria-hidden="true">
+                            <span className="preview-mic-ripple" />
+                            <div className="preview-mic-icon"><MicIcon /></div>
+                          </div>
+                          <p className="preview-speech-text" lang={demo.code}>
+                            &ldquo;{demo.spokenAnswer}&rdquo;
+                          </p>
                         </div>
-                      ))}
+                      </div>
+                    )
+                  })}
+                </div>
+
+                <div className="preview-score-box">
+                  <div className="preview-score-header">
+                    <span>AI Diagnostics</span>
+                    <div className="preview-crossfade-stack preview-overall-stack">
+                      {heroDemos.map((demo, index) => {
+                        const isActive = index === activeDemoIndex
+                        return (
+                          <span
+                            key={demo.code}
+                            className={`preview-overall-score preview-crossfade-slot${isActive ? ' is-active' : ''}`}
+                            aria-hidden={!isActive}
+                          >
+                            {demo.overall}%
+                          </span>
+                        )
+                      })}
                     </div>
+                  </div>
+                  <div className="preview-score-grid">
+                    {activeDemo.metrics.map((metric, idx) => (
+                      <div className={`preview-score-item preview-score-item--${metric.tone}`} key={metric.label}>
+                        <small>{metric.label}</small>
+                        <strong>{metric.score}%</strong>
+                        <span className="preview-mini-track" aria-hidden="true">
+                          <span
+                            className={`preview-mini-fill preview-mini-fill--${metric.tone}`}
+                            style={{
+                              transform: `scaleX(${metric.score / 100})`,
+                              transitionDelay: `${idx * 45}ms`,
+                            }}
+                          />
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
 
               <div className="preview-floating-pill">
                 <span className="floating-pill-icon" aria-hidden="true"><SparkleBadgeIcon /></span>
-                <span>{activeDemo.milestoneBadge}</span>
+                <div className="preview-crossfade-stack preview-pill-stack">
+                  {heroDemos.map((demo, index) => {
+                    const isActive = index === activeDemoIndex
+                    return (
+                      <span
+                        key={demo.code}
+                        className={`preview-pill-label preview-crossfade-slot${isActive ? ' is-active' : ''}`}
+                        aria-hidden={!isActive}
+                      >
+                        {demo.milestoneBadge}
+                      </span>
+                    )
+                  })}
+                </div>
               </div>
             </div>
           </div>
