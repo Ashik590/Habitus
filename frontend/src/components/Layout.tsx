@@ -196,6 +196,7 @@ export function Layout() {
           width="2172"
           height="724"
         />
+        <span className="footer-top-glow" aria-hidden="true" />
         <div className="site-footer-inner">
           <div className="footer-top">
             <div className="footer-brand-block">
@@ -206,8 +207,12 @@ export function Layout() {
               <p className="footer-statement">
                 Build the confidence to speak a new language, one thoughtful response at a time.
               </p>
-              <NavLink className="footer-practice-link" to="/practice">
-                Start practising <span aria-hidden="true">→</span>
+              <div className="footer-pills" aria-label="Supported languages and levels">
+                <span className="footer-pill">বাংলা → EN · DE · ES</span>
+                <span className="footer-pill footer-pill--muted">CEFR A1–C2 Speaking</span>
+              </div>
+              <NavLink className="button small button-sheen footer-practice-btn" to="/practice">
+                Start practising <span className="footer-link-arrow" aria-hidden="true">→</span>
               </NavLink>
             </div>
             <div className="footer-column">
@@ -215,19 +220,54 @@ export function Layout() {
               <nav className="footer-nav" aria-label="Footer navigation">
                 <NavLink to="/" end>Home</NavLink>
                 <NavLink to="/practice">Practice</NavLink>
+                <NavLink to="/topics" state={currentPractice?.params}>Topics</NavLink>
                 <NavLink to="/about">About Habitus</NavLink>
               </nav>
             </div>
+            <div className="footer-column">
+              <p className="footer-heading">Practice Hub</p>
+              <nav className="footer-nav" aria-label="Language practice shortcuts">
+                <NavLink to="/practice/bn/en/exercises">English Speaking</NavLink>
+                <NavLink to="/practice/bn/de/exercises">German Speaking</NavLink>
+                <NavLink to="/practice/bn/es/exercises">Spanish Speaking</NavLink>
+                {user ? (
+                  <NavLink to="/profile">Dashboard</NavLink>
+                ) : (
+                  <NavLink to="/login">Log in</NavLink>
+                )}
+              </nav>
+            </div>
             <div className="footer-column footer-developer">
-              <p className="footer-heading">Created by</p>
-              <p className="footer-developer-name">Md Azizul Hakim</p>
-              <p>Institute of Information Technology<br />University of Dhaka</p>
-              <a href="mailto:bsse1634@iit.du.ac.bd">bsse1634@iit.du.ac.bd</a>
+              <div className="footer-developer-card">
+                <p className="footer-heading">Created by</p>
+                <p className="footer-developer-name">MD. Azizul Hakim</p>
+                <p className="footer-developer-meta">
+                  BSc Student<br />
+                  Institute of Information Technology<br />
+                  University of Dhaka
+                </p>
+                <a className="footer-mail-pill" href="mailto:bsse1634@iit.du.ac.bd">
+                  <span aria-hidden="true">✉</span>
+                  <span>bsse1634@iit.du.ac.bd</span>
+                </a>
+              </div>
             </div>
           </div>
           <div className="footer-bottom">
-            <p>© {new Date().getFullYear()} Habitus</p>
-            <p className="footer-origin"><span aria-hidden="true">⌖</span> Originated in Dhaka, Bangladesh</p>
+            <p>© {new Date().getFullYear()} Habitus · Spoken translation practice for Bengali learners</p>
+            <div className="footer-bottom-actions">
+              <p className="footer-origin"><span aria-hidden="true">⌖</span> Originated in Dhaka, Bangladesh</p>
+              <button
+                className="footer-top-btn"
+                type="button"
+                onClick={() => {
+                  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                  window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' })
+                }}
+              >
+                Top <span aria-hidden="true">↑</span>
+              </button>
+            </div>
           </div>
         </div>
       </footer>
