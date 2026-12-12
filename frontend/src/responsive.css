@@ -14,6 +14,26 @@
   }
 }
 
+@media (min-width: 721px) and (max-width: 1140px) {
+  .site-header {
+    padding-inline: 18px;
+  }
+
+  .site-nav {
+    gap: 6px;
+  }
+
+  .nav-item {
+    padding: 7px 10px;
+    font-size: .85rem;
+  }
+
+  .nav-cta-btn {
+    padding: 8px 12px;
+    font-size: .84rem;
+  }
+}
+
 @media (max-width: 1100px) {
   .footer-top {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -51,6 +71,11 @@
     max-width: none;
   }
 
+  .about-grid,
+  .upcoming-practice-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  }
+
   .footer-column,
   .home-language-action,
   .personal-hero > div:last-child,
@@ -65,6 +90,17 @@
   }
 }
 
+@media (max-width: 920px) {
+  .footer-top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+  }
+
+  .footer-developer {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 720px) {
   .site-header {
     display: grid;
@@ -72,7 +108,7 @@
     height: auto;
     min-height: 0;
     gap: 0 16px;
-    padding-block: 10px;
+    padding: 10px 16px;
   }
 
   .site-header > .brand {
@@ -162,24 +198,22 @@
   .site-nav .nav-cta-btn {
     min-width: 0;
     min-height: 44px;
-    padding: 10px 12px;
-    font-size: .9rem;
+    padding: 10px 10px;
+    font-size: .88rem;
     white-space: normal;
+    text-align: center;
   }
 
   .site-nav .nav-item::after {
     display: none;
   }
 
-  .site-nav .nav-cta-btn,
-  .site-nav .nav-logout-btn {
-    grid-column: 1 / -1;
-    width: 100%;
-    margin-left: 0;
-  }
-
   .footer-top {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .footer-developer {
+    grid-column: auto;
   }
 
   .practice-card-top {
@@ -309,18 +343,61 @@
 
 @media (max-width: 540px) {
   .preview-card-header {
-    flex-wrap: wrap;
     gap: 10px;
+  }
+
+  .preview-language-stack {
+    flex-basis: 100%;
+  }
+
+  .preview-header-right {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
   }
 
   .preview-orbit-chip {
     left: 10px;
-    font-size: .72rem;
-    padding: 6px 12px;
+    font-size: .69rem;
+    padding: 5px 10px;
+    top: -18px;
+  }
+
+  .practice-setup-panel {
+    padding: 20px 16px;
+    border-radius: 16px;
+  }
+
+  .native-language-context {
+    margin-bottom: 24px;
+    font-size: .86rem;
+  }
+
+  .practice-setup-action .button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .upcoming-practice-card,
+  .about-card {
+    padding: 22px 18px;
+  }
+
+  .dashboard-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .footer-bottom-actions {
+    width: 100%;
+    justify-content: space-between;
   }
 
   .modal-card {
-    padding: 24px 20px;
+    padding: 22px 18px;
+  }
+
+  .modal-card h2 {
+    font-size: 1.45rem;
   }
 
   .modal-header {
@@ -348,7 +425,8 @@
   }
 
   .record-button {
-    padding: 14px;
+    padding: 13px;
+    font-size: .92rem;
   }
 
   .record-button span {
@@ -357,10 +435,6 @@
 }
 
 @media (max-width: 380px) {
-  .dashboard-summary {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .preview-card-header,
   .preview-score-header,
   .analytics-heading {

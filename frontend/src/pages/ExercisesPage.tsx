@@ -87,7 +87,7 @@ export function ExercisesPage() {
           <p className="heading-copy">Select an exercise to test your spoken translation under calibrated time limits.</p>
           {!user && <p className="form-hint">Try the public samples, or sign in to unlock all exercises.</p>}
         </div>
-        <div className="exercise-page-controls">
+        <div className="exercise-language-settings">
           <label className="dashboard-language-control exercise-language-control">
             <span>Practice language</span>
             <select value={targetCode} onChange={(event) => void changePracticeLanguage(event.target.value)} disabled={savingLanguage || practiceLanguages.length === 0}>
@@ -100,11 +100,11 @@ export function ExercisesPage() {
             </select>
           </label>
           {languageError && <p className="form-hint exercise-language-error" role="status">{languageError}</p>}
-          <div className="level-filter" aria-label="Filter by CEFR level">
-            {levels.map((level) => (
-              <button className={level === selectedLevel ? 'active' : ''} key={level} type="button" aria-pressed={level === selectedLevel} onClick={() => updateLevel(level)}>{level}</button>
-            ))}
-          </div>
+        </div>
+        <div className="level-filter" aria-label="Filter by CEFR level">
+          {levels.map((level) => (
+            <button className={level === selectedLevel ? 'active' : ''} key={level} type="button" aria-pressed={level === selectedLevel} onClick={() => updateLevel(level)}>{level}</button>
+          ))}
         </div>
       </div>
       <div className="exercise-browser">
@@ -112,24 +112,28 @@ export function ExercisesPage() {
           <button className="button secondary topic-filter-toggle" type="button" aria-expanded={topicsOpen} aria-controls="exercise-topic-filters" onClick={() => setTopicsOpen((open) => !open)}>
             Topics{selectedTopics.length ? ` (${selectedTopics.length})` : ''}
           </button>
-          <fieldset id="exercise-topic-filters" className={topicsOpen ? 'is-open' : undefined}>
-            <legend>Filter by topic</legend>
-            {selectedTopics.length > 0 && (
-              <button className="back-link topic-clear" type="button" onClick={() => updateTopics([])}>Clear topics</button>
-            )}
-            {topics.map((topic) => (
-              <label className="topic-option" key={topic.slug}>
-                <input
-                  type="checkbox"
-                  checked={selectedTopics.includes(topic.slug)}
-                  onChange={(event) => updateTopics(event.target.checked
-                    ? [...selectedTopics, topic.slug]
-                    : selectedTopics.filter((slug) => slug !== topic.slug))}
-                />
-                {topic.name}
-              </label>
-            ))}
-          </fieldset>
+          <div id="exercise-topic-filters" className={topicsOpen ? 'topic-filter-panel is-open' : 'topic-filter-panel'}>
+            <div className="topic-filter-content">
+              <fieldset>
+                <legend>Filter by topic</legend>
+                {selectedTopics.length > 0 && (
+                  <button className="back-link topic-clear" type="button" onClick={() => updateTopics([])}>Clear topics</button>
+                )}
+                {topics.map((topic) => (
+                  <label className="topic-option" key={topic.slug}>
+                    <input
+                      type="checkbox"
+                      checked={selectedTopics.includes(topic.slug)}
+                      onChange={(event) => updateTopics(event.target.checked
+                        ? [...selectedTopics, topic.slug]
+                        : selectedTopics.filter((slug) => slug !== topic.slug))}
+                    />
+                    {topic.name}
+                  </label>
+                ))}
+              </fieldset>
+            </div>
+          </div>
         </aside>
         <div className="exercise-browser-results">
           {isInitializing ? <p className="status-message" role="status">Loading exercises…</p> : (

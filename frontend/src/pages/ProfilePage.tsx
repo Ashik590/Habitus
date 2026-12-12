@@ -160,6 +160,78 @@ export function ProfilePage() {
       </header>
 
       <div className="profile-layout">
+        <aside className="profile-sidebar">
+          <div className="personal-info-card">
+            <div className="personal-hero">
+              <div className={hasCustomProfilePicture ? 'user-avatar' : 'user-avatar user-avatar-default'} aria-hidden="true">
+                <img src={profilePictureUrl} width={96} height={96} decoding="async" alt="" />
+              </div>
+              <div>
+                <span className="account-status">Active learner</span>
+                <h3 className="profile-name">{user?.name ?? 'User Profile'}</h3>
+                <p>Personal account</p>
+              </div>
+            </div>
+            <div className="profile-photo-control">
+              <div>
+                <strong>Profile picture</strong>
+                <span>JPEG, PNG, or WebP · 5 MB max (auto-optimized)</span>
+              </div>
+              <div className="profile-photo-actions">
+                <label className="profile-photo-button">
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(event) => void handleProfilePictureChange(event)}
+                    disabled={updatingPicture}
+                  />
+                  {updatingPicture
+                    ? 'Updating…'
+                    : hasCustomProfilePicture ? 'Change' : 'Upload'}
+                </label>
+                {hasCustomProfilePicture && (
+                  <button
+                    className="profile-photo-remove"
+                    type="button"
+                    onClick={() => void handleProfilePictureRemoval()}
+                    disabled={updatingPicture}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            </div>
+            {pictureError && (
+              <p className="profile-photo-error" role="alert">{pictureError}</p>
+            )}
+            <dl className="info-list">
+              <div className="info-item">
+                <dt>Full name</dt>
+                <dd>{user?.name ?? '—'}</dd>
+              </div>
+              <div className="info-item">
+                <dt>Username</dt>
+                <dd>{user?.username ?? '—'}</dd>
+              </div>
+              <div className="info-item">
+                <dt>Email</dt>
+                <dd>{user?.email ?? 'Not provided'}</dd>
+              </div>
+              <div className="info-item">
+                <dt>Practice language</dt>
+                <dd>
+                  {selectedTargetCode ? user?.target_language.name : 'Choose a language above'}
+                </dd>
+              </div>
+            </dl>
+            {selectedTargetCode && (
+              <Link className="profile-practice-link" to={`/practice${search}`}>
+                Continue practising <span aria-hidden="true">→</span>
+              </Link>
+            )}
+          </div>
+        </aside>
+
         <main className="profile-main">
           {error && <p className="status-message error">{error}</p>}
           {statisticsError && <p className="status-message error">{statisticsError}</p>}
@@ -245,78 +317,6 @@ export function ProfilePage() {
           )}
           <ExerciseHistory key={user?.user_id} />
         </main>
-
-        <aside className="profile-sidebar">
-          <div className="personal-info-card">
-            <div className="personal-hero">
-              <div className={hasCustomProfilePicture ? 'user-avatar' : 'user-avatar user-avatar-default'} aria-hidden="true">
-                <img src={profilePictureUrl} width={96} height={96} decoding="async" alt="" />
-              </div>
-              <div>
-                <span className="account-status">Active learner</span>
-                <h3 className="profile-name">{user?.name ?? 'User Profile'}</h3>
-                <p>Personal account</p>
-              </div>
-            </div>
-            <div className="profile-photo-control">
-              <div>
-                <strong>Profile picture</strong>
-                <span>JPEG, PNG, or WebP · 5 MB max (auto-optimized)</span>
-              </div>
-              <div className="profile-photo-actions">
-                <label className="profile-photo-button">
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={(event) => void handleProfilePictureChange(event)}
-                    disabled={updatingPicture}
-                  />
-                  {updatingPicture
-                    ? 'Updating…'
-                    : hasCustomProfilePicture ? 'Change' : 'Upload'}
-                </label>
-                {hasCustomProfilePicture && (
-                  <button
-                    className="profile-photo-remove"
-                    type="button"
-                    onClick={() => void handleProfilePictureRemoval()}
-                    disabled={updatingPicture}
-                  >
-                    Remove
-                  </button>
-                )}
-              </div>
-            </div>
-            {pictureError && (
-              <p className="profile-photo-error" role="alert">{pictureError}</p>
-            )}
-            <dl className="info-list">
-              <div className="info-item">
-                <dt>Full name</dt>
-                <dd>{user?.name ?? '—'}</dd>
-              </div>
-              <div className="info-item">
-                <dt>Username</dt>
-                <dd>{user?.username ?? '—'}</dd>
-              </div>
-              <div className="info-item">
-                <dt>Email</dt>
-                <dd>{user?.email ?? 'Not provided'}</dd>
-              </div>
-              <div className="info-item">
-                <dt>Practice language</dt>
-                <dd>
-                  {selectedTargetCode ? user?.target_language.name : 'Choose a language above'}
-                </dd>
-              </div>
-            </dl>
-            {selectedTargetCode && (
-              <Link className="profile-practice-link" to={`/practice${search}`}>
-                Continue practising <span aria-hidden="true">→</span>
-              </Link>
-            )}
-          </div>
-        </aside>
       </div>
     </section>
   )
