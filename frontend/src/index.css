@@ -2408,6 +2408,10 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
 .overall-score.invalid strong, .overall-score.invalid > span { color: var(--danger); }
 .recognized-answer { display: flex; flex-direction: column; gap: 5px; margin-top: 14px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; }
 .recognized-answer span { color: var(--muted); font-size: .78rem; font-weight: 750; text-transform: uppercase; letter-spacing: .08em; }
+.evaluation-answer-comparison { display: grid; gap: 10px; margin-top: 14px; }
+.evaluation-answer-comparison .recognized-answer { margin: 0; background: var(--surface); }
+.evaluation-answer-comparison strong { line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
+.evaluation-answer-comparison strong:lang(bn) { font-family: var(--font-bengali); }
 .saved-result > h1 { margin: 6px 0 14px; font-size: clamp(1.65rem, 3vw, 2.1rem); line-height: 1.2; }
 .saved-result .recognized-answer strong { overflow-wrap: anywhere; white-space: pre-wrap; }
 .saved-result-source { gap: 10px; padding: 20px; }

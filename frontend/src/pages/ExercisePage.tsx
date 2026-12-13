@@ -97,6 +97,7 @@ export function ExercisePage() {
         sourceCode={sourceCode}
         targetCode={targetCode}
         exerciseId={exercise.exercise_id}
+        sourceText={exercise.source_text}
         timeLimitSeconds={exercise.time_limit_seconds}
         accessToken={accessToken}
         onPhaseChange={setIsFinished}

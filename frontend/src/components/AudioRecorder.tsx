@@ -12,6 +12,7 @@ interface AudioRecorderProps {
   sourceCode: string
   targetCode: string
   exerciseId: number
+  sourceText: string
   timeLimitSeconds: number
   accessToken: string | null
   onPhaseChange?: (isFinished: boolean) => void
@@ -33,6 +34,7 @@ export function AudioRecorder({
   sourceCode,
   targetCode,
   exerciseId,
+  sourceText,
   timeLimitSeconds,
   accessToken,
   onPhaseChange,
@@ -432,9 +434,15 @@ export function AudioRecorder({
                 : 'Unintelligible attempts are not saved'}
             </small>
           </div>
-          <div className="recognized-answer">
-            <span>Detected speech</span>
-            <strong>{result.recognized_translation ? `“${result.recognized_translation}”` : 'Nothing intelligible'}</strong>
+          <div className="evaluation-answer-comparison">
+            <div className="recognized-answer">
+              <span>Exercise prompt</span>
+              <strong lang={sourceCode}>{sourceText}</strong>
+            </div>
+            <div className="recognized-answer">
+              <span>Detected speech</span>
+              <strong>{result.recognized_translation ? `“${result.recognized_translation}”` : 'Nothing intelligible'}</strong>
+            </div>
           </div>
           <div className="score-grid">
             {scoreMetrics.map(([key, label]) => (
