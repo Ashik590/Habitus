@@ -421,7 +421,7 @@ export function AudioRecorder({
                 ? 'Overall Score'
                 : result.recognized_translation
                 ? 'Off-topic or invalid answer'
-                : 'No intelligible speech detected'}
+                : 'No assessable answer'}
             </span>
             <strong>{result.overall_score.toFixed(1)}</strong>
             <small>
@@ -431,7 +431,7 @@ export function AudioRecorder({
                 ? 'Log in to save your progress'
                 : result.recognized_translation
                 ? 'Translate the assigned sentence to earn points'
-                : 'Unintelligible attempts are not saved'}
+                : 'Speak in the practice language to earn points'}
             </small>
           </div>
           <div className="evaluation-answer-comparison">
@@ -441,7 +441,7 @@ export function AudioRecorder({
             </div>
             <div className="recognized-answer">
               <span>Detected speech</span>
-              <strong>{result.recognized_translation ? `“${result.recognized_translation}”` : 'Nothing intelligible'}</strong>
+              <strong>{result.recognized_translation ? `“${result.recognized_translation}”` : 'No transcript available'}</strong>
             </div>
           </div>
           <div className="score-grid">

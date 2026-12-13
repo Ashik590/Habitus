@@ -9,6 +9,20 @@ from app.schemas.exercise import CEFRLevel
 FeedbackLanguage = Literal["en", "bn"]
 
 
+class GeminiAudioAssessment(BaseModel):
+    recognized_translation: str
+    speech_status: Literal["target_language", "wrong_language", "unintelligible"]
+    fluency_score: int = Field(ge=0, le=100)
+
+
+class GeminiTranslationAssessment(BaseModel):
+    is_valid_response: bool
+    accuracy_score: int = Field(ge=0, le=100)
+    grammar_score: int = Field(ge=0, le=100)
+    naturalness_score: int = Field(ge=0, le=100)
+    feedback: list[str]
+
+
 class GeminiEvaluation(BaseModel):
     recognized_translation: str = Field(
         description="Actual audible words, never an expected answer; empty if no words are intelligible."

@@ -1,4 +1,5 @@
 """Offline checks for bounded retries and audio-only Gemini evaluation."""
+import asyncio
 import json
 from types import SimpleNamespace
 import unittest
@@ -28,7 +29,11 @@ class GeminiRetryTests(unittest.TestCase):
         """Exercise the real SDK retry policy with an in-memory HTTP transport."""
         def create_client(**kwargs):
             options = kwargs["http_options"].model_copy(update={
-                "httpx_client": httpx.Client(transport=httpx.MockTransport(handler)),
+                "httpx_async_client": httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+                "retry_options": kwargs["http_options"].retry_options.model_copy(update={
+                    "initial_delay": 0,
+                    "max_delay": 0,
+                }),
             })
             return REAL_CLIENT(
                 api_key=kwargs["api_key"],
@@ -39,9 +44,12 @@ class GeminiRetryTests(unittest.TestCase):
         with (
             patch.object(evaluation.settings, "gemini_api_key", "offline-test-key"),
             patch.object(evaluation.genai, "Client", side_effect=create_client),
-            patch("time.sleep", return_value=None),
         ):
-            return evaluation._generate_evaluation("Evaluate this recording.")
+            return asyncio.run(evaluation._generate_evaluation(
+                "Evaluate this recording.",
+                response_schema=evaluation.GeminiAudioAssessment,
+                stage="transcription",
+            ))
 
     def test_permanent_and_rate_limit_errors_are_not_retried(self):
         for code in (400, 401, 403, 404, 422, 429):
@@ -150,6 +158,10 @@ class GeminiRetryTests(unittest.TestCase):
         response = self.call_with_transport(handler)
         self.assertEqual(json.loads(response.text), VALID_EVALUATION)
         self.assertEqual(len(requests), 1)
+        self.assertIn("/models/gemini-3.5-flash-lite:generateContent", requests[0].url.path)
+        config = json.loads(requests[0].content)["generationConfig"]
+        # The SDK leaves the nested ThinkingConfig fields in snake_case.
+        self.assertEqual(config["thinkingConfig"]["thinking_level"], "MEDIUM")
 
     def test_missing_key_does_not_call_provider(self):
         with (
@@ -158,7 +170,11 @@ class GeminiRetryTests(unittest.TestCase):
             self.assertLogs(evaluation.logger, level="ERROR"),
             self.assertRaises(evaluation.EvaluationServiceError),
         ):
-            evaluation._generate_evaluation("Evaluate this recording.")
+            asyncio.run(evaluation._generate_evaluation(
+                "Evaluate this recording.",
+                response_schema=evaluation.GeminiAudioAssessment,
+                stage="transcription",
+            ))
         client.assert_not_called()
 
 
@@ -169,25 +185,121 @@ class GeminiAudioEvaluationTests(unittest.TestCase):
             source_language=SimpleNamespace(name="Bengali"),
             target_language=SimpleNamespace(name="English"),
             source_text="আমি স্কুলে যাই।",
-            solutions=[{"text": "REFERENCE_ONLY_SENTINEL_DO_NOT_SEND"}],
+            preferred_solutions=["I go to school."],
             level="A1",
         )
 
+    def test_evaluation_deadline_cancels_an_inflight_request(self):
+        cancelled = False
+
+        async def wait_for_provider(**kwargs):
+            nonlocal cancelled
+            try:
+                await asyncio.Future()
+            except asyncio.CancelledError:
+                cancelled = True
+                raise
+
+        with (
+            patch.object(evaluation.settings, "gemini_api_key", "offline-test-key"),
+            patch.object(evaluation, "EVALUATION_TIMEOUT_SECONDS", 0.01),
+            patch.object(evaluation, "_generate_evaluation", side_effect=wait_for_provider),
+            self.assertRaises(evaluation.EvaluationServiceError) as failure,
+        ):
+            asyncio.run(evaluation.evaluate_audio(self.exercise, b"recording", "audio/webm", "en"))
+
+        self.assertTrue(cancelled)
+        self.assertEqual(failure.exception.status_code, 504)
+
+    def test_two_step_evaluation_separates_audio_and_reference_scoring(self):
+        self.exercise.preferred_solutions = ["I go to school.", "I attend school."]
+        transcript = "I goes to school."
+        responses = [
+            {"recognized_translation": transcript, "speech_status": "target_language", "fluency_score": 90},
+            {
+                "is_valid_response": True,
+                "accuracy_score": 100,
+                "grammar_score": 70,
+                "naturalness_score": 85,
+                "feedback": ["Use 'go' with 'I'."],
+            },
+        ]
+
+        with (
+            patch.object(evaluation.settings, "gemini_api_key", "offline-test-key"),
+            patch.object(
+                evaluation,
+                "_generate_evaluation",
+                side_effect=[SimpleNamespace(text=json.dumps(item)) for item in responses],
+            ) as generate,
+        ):
+            result = asyncio.run(evaluation.evaluate_audio(self.exercise, b"recording", "audio/webm", "en"))
+
+        audio_call, scoring_call = [call.kwargs for call in generate.await_args_list]
+        self.assertIs(audio_call["response_schema"], evaluation.GeminiAudioAssessment)
+        self.assertIs(scoring_call["response_schema"], evaluation.GeminiTranslationAssessment)
+        audio_part, transcription_prompt = audio_call["contents"]
+        self.assertEqual(audio_part.inline_data.data, b"recording")
+        self.assertIn("English", transcription_prompt)
+        scoring_prompt = scoring_call["contents"]
+        self.assertIsInstance(scoring_prompt, str)
+        self.assertIn(transcript, scoring_prompt)
+        for solution in self.exercise.preferred_solutions:
+            self.assertNotIn(solution, transcription_prompt)
+            self.assertIn(solution, scoring_prompt)
+        self.assertNotIn(self.exercise.source_text, transcription_prompt + scoring_prompt)
+        self.assertEqual(result.recognized_translation, transcript)
+        self.assertEqual(result.fluency_score, 90)
+        self.assertEqual(result.grammar_score, 70)
+        self.assertEqual(result.feedback, responses[1]["feedback"])
+
+    def test_wrong_language_discards_transcript_and_skips_reference_scoring(self):
+        self.exercise.preferred_solutions = ["I go to school."]
+        transcript = self.exercise.source_text
+        audio_response = SimpleNamespace(text=json.dumps({
+            "recognized_translation": transcript,
+            "speech_status": "wrong_language",
+            "fluency_score": 90,
+        }))
+        with (
+            patch.object(evaluation.settings, "gemini_api_key", "offline-test-key"),
+            patch.object(evaluation, "_generate_evaluation", return_value=audio_response) as generate,
+        ):
+            result = asyncio.run(evaluation.evaluate_audio(self.exercise, b"recording", "audio/webm", "en"))
+
+        generate.assert_awaited_once()
+        self.assertFalse(result.is_valid_response)
+        self.assertEqual(result.recognized_translation, "")
+        self.assertEqual(result.fluency_score, 0)
+        self.assertEqual(result.feedback, ["The response was not spoken in English."])
+
     def evaluate_recording(self, response=VALID_EVALUATION, *, mime_type="audio/webm"):
+        transcript = response["recognized_translation"]
+        has_speech = bool(transcript.strip())
+        audio_result = {
+            "recognized_translation": transcript,
+            "speech_status": "target_language" if has_speech else "unintelligible",
+            "fluency_score": response["fluency_score"],
+        }
+        scoring_result = {
+            field: response[field]
+            for field in ("is_valid_response", "accuracy_score", "grammar_score", "naturalness_score", "feedback")
+        }
         with (
             patch.object(evaluation.settings, "gemini_api_key", "offline-test-key"),
             patch.object(
                 evaluation, "_normalize_audio", return_value=(b"wav audio", "audio/wav", "wav"),
             ) as normalize,
-            patch.object(evaluation, "_generate_evaluation", return_value=SimpleNamespace(
-                text=json.dumps(response),
-            )) as generate,
+            patch.object(evaluation, "_generate_evaluation", side_effect=[
+                SimpleNamespace(text=json.dumps(audio_result)),
+                SimpleNamespace(text=json.dumps(scoring_result)),
+            ]) as generate,
         ):
-            result = evaluation._evaluate_audio_sync(
+            result = asyncio.run(evaluation.evaluate_audio(
                 self.exercise, b"recording", mime_type, "en",
-            )
-        generate.assert_called_once()
-        contents = generate.call_args.kwargs["contents"]
+            ))
+        self.assertEqual(generate.await_count, 2 if has_speech else 1)
+        contents = generate.await_args_list[0].kwargs["contents"]
         self.assertEqual(len(contents), 2)
         audio = contents[0].inline_data
         if mime_type == "audio/webm":
@@ -196,28 +308,16 @@ class GeminiAudioEvaluationTests(unittest.TestCase):
         else:
             normalize.assert_called_once_with(b"recording", mime_type)
             self.assertEqual((audio.data, audio.mime_type), (b"wav audio", "audio/wav"))
-        return result, contents[1]
-
-    def test_request_includes_audio_and_source_but_not_preferred_solutions(self):
-        result, prompt = self.evaluate_recording()
-        self.assertIn(self.exercise.source_text, prompt)
-        self.assertNotIn(self.exercise.solutions[0]["text"], prompt)
-        self.assertNotIn("BROWSER TRANSCRIPT", prompt)
-        self.assertEqual(result.recognized_translation, "I go to school.")
+        return result
 
     def test_mp4_recordings_are_normalized_to_wav(self):
         self.evaluate_recording(mime_type="audio/mp4")
-
-    def test_changing_stored_solutions_does_not_change_the_prompt(self):
-        original = evaluation.build_evaluation_prompt(self.exercise, "en")
-        self.exercise.solutions = [{"text": "A completely different answer."}]
-        self.assertEqual(original, evaluation.build_evaluation_prompt(self.exercise, "en"))
 
     def test_feedback_can_include_more_than_five_issues(self):
         feedback = [f"Issue {number}" for number in range(1, 7)]
         response = {**VALID_EVALUATION, "feedback": feedback}
 
-        result, _ = self.evaluate_recording(response)
+        result = self.evaluate_recording(response)
 
         self.assertEqual(result.feedback, feedback)
 
@@ -232,7 +332,7 @@ class GeminiAudioEvaluationTests(unittest.TestCase):
             "fluency_score": 0,
             "feedback": ["The response is unrelated to the assigned sentence."],
         }
-        result, _ = self.evaluate_recording(response)
+        result = self.evaluate_recording(response)
         self.assertFalse(result.is_valid_response)
         self.assertEqual(result.recognized_translation, "Bananas are yellow.")
         self.assertEqual(result.accuracy_score, 0)
@@ -248,7 +348,7 @@ class GeminiAudioEvaluationTests(unittest.TestCase):
             "fluency_score": 0,
             "feedback": ["No intelligible speech was detected."],
         }
-        result, _ = self.evaluate_recording(response)
+        result = self.evaluate_recording(response)
         self.assertFalse(result.is_valid_response)
         self.assertEqual(result.fluency_score, 0)
 
@@ -266,7 +366,7 @@ class GeminiAudioEvaluationTests(unittest.TestCase):
                     "naturalness_score": 100,
                     "fluency_score": 100,
                 }
-                result, _ = self.evaluate_recording(response)
+                result = self.evaluate_recording(response)
                 self.assertEqual(result.recognized_translation, "")
                 self.assertFalse(result.is_valid_response)
                 for dimension in ("accuracy", "grammar", "naturalness", "fluency"):
@@ -278,7 +378,7 @@ class GeminiAudioEvaluationTests(unittest.TestCase):
             "recognized_translation": "Bananas are yellow.",
             "is_valid_response": False,
         }
-        result, _ = self.evaluate_recording(response)
+        result = self.evaluate_recording(response)
         self.assertEqual(result.recognized_translation, "Bananas are yellow.")
         for dimension in ("accuracy", "grammar", "naturalness", "fluency"):
             self.assertEqual(getattr(result, f"{dimension}_score"), 0)
@@ -289,7 +389,7 @@ class GeminiAudioEvaluationTests(unittest.TestCase):
             "recognized_translation": "I goes to school.",
             "grammar_score": 40,
         }
-        result, _ = self.evaluate_recording(response)
+        result = self.evaluate_recording(response)
         self.assertTrue(result.is_valid_response)
         self.assertEqual(result.recognized_translation, "I goes to school.")
         self.assertEqual(result.grammar_score, 40)
