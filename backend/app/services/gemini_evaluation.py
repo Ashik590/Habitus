@@ -272,8 +272,8 @@ Penalize severe or repeated flaws more heavily.
 - Naturalness: deduct for even slight awkwardness in {target_language} phrasing.
 Check all three metrics before writing feedback. In {feedback_language_name}, give
 one brief point for every distinct accuracy, grammar, and naturalness issue, however
-minor. Address the learner directly and explain each issue in what they said or left out. Keep
-separate issues in separate points even if one correction would fix several.
+minor. Explain each issue in what the learner said or left out, and advise them directly
+on how to improve. Keep separate issues in separate points even if one correction would fix several.
 Use [] only when all three metrics are free of issues. Return only schema JSON.
 
 {comparison_input}
