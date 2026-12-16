@@ -7,6 +7,7 @@ import { ExercisePage } from './pages/ExercisePage'
 import { ExerciseStudyPage } from './pages/ExerciseStudyPage'
 import { ExerciseResultPage } from './pages/ExerciseResultPage'
 import { ExercisesPage } from './pages/ExercisesPage'
+import { FeedbackPage } from './pages/FeedbackPage'
 import { HomePage } from './pages/HomePage'
 import { LanguagesPage } from './pages/LanguagesPage'
 import { LoginPage } from './pages/LoginPage'
@@ -34,6 +35,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="about" element={<AboutPage />} />
+        <Route path="feedback" element={<FeedbackPage />} />
         <Route path="topics" element={<TopicsPage />} />
         <Route path="practice" element={<LanguagesPage />} />
         <Route path="practice/:sourceCode/:targetCode/exercises" element={<BengaliPracticeRoutes />}>

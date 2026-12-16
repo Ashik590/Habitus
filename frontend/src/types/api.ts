@@ -134,3 +134,16 @@ export interface ExerciseHistoryResponse {
   limit: number
   offset: number
 }
+
+export type FeedbackCategory = 'suggestion' | 'bug' | 'evaluation' | 'other'
+
+export interface FeedbackSubmission {
+  category: FeedbackCategory
+  message: string
+  anonymous: boolean
+}
+
+export interface FeedbackReceipt {
+  feedback_id: string
+}
+

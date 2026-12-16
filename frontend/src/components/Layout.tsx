@@ -151,6 +151,7 @@ export function Layout() {
                 <NavLink className="nav-item" to="/practice">Practice</NavLink>
                 <NavLink className="nav-item" to="/topics" state={currentPractice?.params}>Topics</NavLink>
                 <NavLink className="nav-item" to="/about">About</NavLink>
+                <NavLink className="nav-item" to="/feedback">Feedback</NavLink>
               </div>
               <span className="nav-divider" aria-hidden="true" />
               {isInitializing ? null : user ? (
@@ -222,6 +223,7 @@ export function Layout() {
                 <NavLink to="/practice">Practice</NavLink>
                 <NavLink to="/topics" state={currentPractice?.params}>Topics</NavLink>
                 <NavLink to="/about">About Habitus</NavLink>
+                <NavLink to="/feedback">Feedback</NavLink>
               </nav>
             </div>
             <div className="footer-column">
