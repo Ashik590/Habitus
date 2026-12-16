@@ -155,6 +155,7 @@ function ExerciseResults({ sourceCode, targetCode, level, topicQuery, clearTopic
   const { accessToken, user } = useAuth()
   const { search } = useLocation()
   const selectedLevel = level === 'All' ? undefined : level
+  const pageSize = user ? 50 : 20
   const [exercises, setExercises] = useState<ExerciseSummary[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -165,7 +166,7 @@ function ExerciseResults({ sourceCode, targetCode, level, topicQuery, clearTopic
   useEffect(() => {
     let cancelled = false
     const topics = new URLSearchParams(topicQuery).getAll('topic')
-    api.getExercises(sourceCode, targetCode, accessToken, selectedLevel, 0, 20, topics)
+    api.getExercises(sourceCode, targetCode, accessToken, selectedLevel, 0, pageSize, topics)
       .then((response) => {
         if (!cancelled) {
           setExercises(response.items)
@@ -178,7 +179,7 @@ function ExerciseResults({ sourceCode, targetCode, level, topicQuery, clearTopic
       })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [accessToken, selectedLevel, sourceCode, targetCode, topicQuery])
+  }, [accessToken, pageSize, selectedLevel, sourceCode, targetCode, topicQuery])
 
   async function handleLoadMore() {
     if (loadingMore || exercises.length >= total) return
@@ -191,7 +192,7 @@ function ExerciseResults({ sourceCode, targetCode, level, topicQuery, clearTopic
         accessToken,
         selectedLevel,
         exercises.length,
-        20,
+        pageSize,
         new URLSearchParams(topicQuery).getAll('topic'),
       )
       setExercises((prev) => [...prev, ...response.items])

@@ -87,10 +87,12 @@ async def list_exercises(
     session: AsyncSession = Depends(get_database_session),
     current_user: User | None = Depends(get_optional_current_user),
     level: Annotated[CEFRLevel | None, Query()] = None,
-    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    limit: Annotated[int | None, Query(ge=1, le=100)] = None,
     offset: Annotated[int, Query(ge=0)] = 0,
     topic: Annotated[list[str] | None, Query()] = None,
 ) -> ExerciseListResponse:
+    if limit is None:
+        limit = 50 if current_user is not None else 20
     source, target = await resolve_language_pair(session, source_code, target_code)
     enforce_native_language(current_user, source)
     filters = exercise_catalog_filters(source, target, level, topic)

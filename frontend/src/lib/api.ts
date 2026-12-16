@@ -146,12 +146,12 @@ export const api = {
     token?: string | null,
     level?: CefrLevel,
     offset = 0,
-    limit = 20,
+    limit = token ? 50 : 20,
     topics: readonly string[] = [],
   ) => {
     const params = exerciseFilterParams(level, topics)
     if (offset > 0) params.append('offset', String(offset))
-    if (limit !== 20) params.append('limit', String(limit))
+    params.append('limit', String(limit))
     const query = params.toString() ? `?${params.toString()}` : ''
     return request<ExerciseListResponse>(
       `/practice/${sourceCode}/${targetCode}/exercises${query}`,
