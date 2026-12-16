@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
-import { hasBengaliPractice, practiceExercisesPath } from '../lib/practice'
+import { practiceEntryPath, practiceExercisesPath } from '../lib/practice'
 
 // Keep these codes aligned with the language catalog used by the backend.
 const practiceLanguages = [
@@ -18,7 +18,7 @@ export function LanguagesPage() {
 
   if (isInitializing) return <p className="status-message">Loading your practice preferences…</p>
   if (user) {
-    const destination = hasBengaliPractice(user) ? practiceExercisesPath(user.target_language.code) : '/profile'
+    const destination = practiceEntryPath(user)
     return <Navigate to={`${destination}${search}`} replace />
   }
 

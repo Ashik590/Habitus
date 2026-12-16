@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import { practiceEntryPath } from '../lib/practice'
 
 export function AboutPage() {
   const { user } = useAuth()
@@ -133,7 +134,7 @@ export function AboutPage() {
           <h2>Ready to transform your spoken fluency?</h2>
           <p>Choose a language, translate a Bangla prompt out loud, and get feedback on what you said.</p>
           <div className="button-row" style={{ justifyContent: 'center', marginTop: '24px' }}>
-            <Link className="button" to="/practice">
+            <Link className="button" to={practiceEntryPath(user)}>
               Choose Languages & Exercises →
             </Link>
             {!user && (

@@ -16,7 +16,7 @@ import {
 import { ExerciseLockIcon } from '../components/ExerciseAccessNotice'
 import { HomeSkyAnimations } from '../components/HomeSkyAnimations'
 import { TopicIllustration } from '../components/TopicIllustration'
-import { hasBengaliPractice, practiceExercisesPath } from '../lib/practice'
+import { hasBengaliPractice, practiceEntryPath, practiceExercisesPath } from '../lib/practice'
 import { topics } from '../lib/topics'
 import type { CefrLevel } from '../types/api'
 
@@ -331,7 +331,7 @@ export function HomePage() {
               Spanish before the clock runs out. Get instant spoken diagnostics and see exactly what to refine next.
             </p>
             <div className="home-hero-actions hero-entrance hero-entrance--4">
-              <Link className="button home-primary-action button-sheen" to="/practice">
+              <Link className="button home-primary-action button-sheen" to={practiceEntryPath(user)}>
                 {user ? 'Continue practising' : 'Start practising'} <span aria-hidden="true">→</span>
               </Link>
               <Link className="button secondary" to="/topics">
@@ -606,7 +606,7 @@ export function HomePage() {
             <h2 id="home-tracks-title">Three languages. Real-world expression.</h2>
             <p>Each track is crafted around the exact grammar traps and idioms Bengali speakers face when thinking aloud.</p>
           </div>
-          <Link className="button secondary" to="/practice">
+          <Link className="button secondary" to={practiceEntryPath(user)}>
             Open language setup <span aria-hidden="true">→</span>
           </Link>
         </div>
@@ -895,7 +895,7 @@ export function HomePage() {
               <span>🇪🇸 Spanish</span>
             </div>
           )}
-          <Link className="button button-sheen" to="/practice">
+          <Link className="button button-sheen" to={practiceEntryPath(user)}>
             {activeLanguage ? 'Continue practising' : 'Choose a language'} <span aria-hidden="true">→</span>
           </Link>
         </div>

@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { matchPath, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import defaultProfileAvatar from '../assets/default-profile-avatar.svg'
 import footerFlowers from '../assets/white-cosmos-balanced.png'
 import { useAuth } from '../auth/useAuth'
 import { resolveMediaUrl } from '../lib/api'
+import { practiceEntryPath } from '../lib/practice'
 
 function HabitusLogo() {
   return (
@@ -29,6 +30,7 @@ export function Layout() {
   const menuButtonRef = useRef<HTMLButtonElement | null>(null)
   const previousPath = useRef('')
   const currentPractice = matchPath('/practice/:sourceCode/:targetCode/exercises/*', pathname)
+  const practicePath = practiceEntryPath(user)
 
   useEffect(() => {
     const header = headerRef.current
@@ -78,7 +80,7 @@ export function Layout() {
     }
   }, [pathname])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (pathname !== previousPath.current && navigationType !== 'POP') window.scrollTo(0, 0)
     previousPath.current = pathname
   }, [key, navigationType, pathname])
@@ -162,7 +164,7 @@ export function Layout() {
             >
               <div className="nav-primary-rail">
                 <NavLink className="nav-item" to="/" end>Home</NavLink>
-                <NavLink className="nav-item" to="/practice">Practice</NavLink>
+                <NavLink className="nav-item" to={practicePath}>Practice</NavLink>
                 <NavLink className="nav-item" to="/topics" state={currentPractice?.params}>Topics</NavLink>
                 <NavLink className="nav-item" to="/about">About</NavLink>
                 <NavLink className="nav-item" to="/feedback">Feedback</NavLink>
@@ -226,7 +228,7 @@ export function Layout() {
                 <span className="footer-pill">বাংলা → EN · DE · ES</span>
                 <span className="footer-pill footer-pill--muted">CEFR A1–C2 Speaking</span>
               </div>
-              <NavLink className="button small button-sheen footer-practice-btn" to="/practice">
+              <NavLink className="button small button-sheen footer-practice-btn" to={practicePath}>
                 Start practising <span className="footer-link-arrow" aria-hidden="true">→</span>
               </NavLink>
             </div>
@@ -234,7 +236,7 @@ export function Layout() {
               <p className="footer-heading">Explore</p>
               <nav className="footer-nav" aria-label="Footer navigation">
                 <NavLink to="/" end>Home</NavLink>
-                <NavLink to="/practice">Practice</NavLink>
+                <NavLink to={practicePath}>Practice</NavLink>
                 <NavLink to="/topics" state={currentPractice?.params}>Topics</NavLink>
                 <NavLink to="/about">About Habitus</NavLink>
                 <NavLink to="/feedback">Feedback</NavLink>

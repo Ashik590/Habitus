@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { api } from '../lib/api'
+import { practiceEntryPath } from '../lib/practice'
 import type { FeedbackCategory } from '../types/api'
 import './FeedbackPage.css'
 
@@ -78,7 +79,7 @@ export function FeedbackPage() {
               <p>Your feedback has been received. You’re helping shape a better Habitus.</p>
               <div className="button-row">
                 <button className="button secondary" type="button" onClick={() => setSent(false)}>Share another thought</button>
-                <Link className="back-link" to="/practice">Back to practice →</Link>
+                <Link className="back-link" to={practiceEntryPath(user)}>Back to practice →</Link>
               </div>
             </div>
           ) : (

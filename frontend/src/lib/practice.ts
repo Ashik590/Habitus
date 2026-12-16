@@ -20,3 +20,8 @@ export function hasBengaliPractice(user: User) {
 export function practiceExercisesPath(languageCode: string) {
   return `/practice/${BENGALI_CODE}/${encodeURIComponent(languageCode)}/exercises`
 }
+
+export function practiceEntryPath(user: User | null) {
+  if (!user) return '/practice'
+  return hasBengaliPractice(user) ? practiceExercisesPath(user.target_language.code) : '/profile'
+}
