@@ -305,7 +305,7 @@ function ExerciseResults({ sourceCode, targetCode, level, topicQuery, clearTopic
                     to={`/practice/${sourceCode}/${targetCode}/exercises/${pendingExercise.exercise_id}/${user && pendingExercise.completed ? 'result' : 'study'}${search}`}
                     onClick={() => setPendingExercise(null)}
                   >
-                    View exercise
+                    Study exercise
                   </Link>
                   <Link
                     className="button button-sheen"
