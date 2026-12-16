@@ -160,9 +160,10 @@ export const api = {
     )
   },
   getExercise: (sourceCode: string, targetCode: string, id: string, token?: string | null) => request<Exercise>(`/practice/${sourceCode}/${targetCode}/exercises/${id}`, {}, token),
-  getNextExercise: (sourceCode: string, targetCode: string, id: number, token?: string | null, level?: CefrLevel, topics: readonly string[] = []) => {
-    const params = exerciseFilterParams(level, topics).toString()
-    const query = params ? `?${params}` : ''
+  getNextExercise: (sourceCode: string, targetCode: string, id: number, token?: string | null, level?: CefrLevel, topics: readonly string[] = [], includeCompleted = false) => {
+    const params = exerciseFilterParams(level, topics)
+    if (includeCompleted) params.set('include_completed', 'true')
+    const query = params.size ? `?${params.toString()}` : ''
     return request<number | null>(`/practice/${sourceCode}/${targetCode}/exercises/${id}/next${query}`, {}, token)
   },
   studyExercise: (sourceCode: string, targetCode: string, id: string, token?: string | null) => request<ExerciseStudy>(`/practice/${sourceCode}/${targetCode}/exercises/${id}/study`, {}, token),

@@ -4,6 +4,7 @@ import { useAuth } from '../auth/useAuth'
 import { PreferredSolutions } from '../components/PreferredSolutions'
 import { ResultDisclosure } from '../components/ResultDisclosure'
 import { ScoreBar } from '../components/ScoreBar'
+import { NextExerciseButton } from '../components/NextExerciseButton'
 import { api } from '../lib/api'
 import { BENGALI_CODE, hasBengaliPractice, practiceExercisesPath } from '../lib/practice'
 import type { SavedEvaluation } from '../types/api'
@@ -53,6 +54,7 @@ function SavedResult({ result, sourceCode, targetCode, exercisePath, listPath, l
   result: SavedEvaluation; sourceCode: string; targetCode: string; exercisePath: string | null; listPath: string; listLabel: string
 }) {
   const completedDate = result.completed_at ? new Date(result.completed_at) : null
+  const { search } = useLocation()
   return (
     <section className="practice-card saved-result saved-result--overview">
       <div className="practice-card-top">
@@ -116,6 +118,7 @@ function SavedResult({ result, sourceCode, targetCode, exercisePath, listPath, l
         {exercisePath && <p className="form-hint saved-result-note">Your next completed attempt replaces this saved result.</p>}
         <div className="button-row action-footer">
           {exercisePath && <Link className="button" to={exercisePath}>Practise again</Link>}
+          {exercisePath && <NextExerciseButton key={search} sourceCode={sourceCode} targetCode={targetCode} exerciseId={result.exercise_id} />}
           <Link className="button secondary" to={listPath}>{listLabel}</Link>
         </div>
       </div>

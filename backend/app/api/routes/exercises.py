@@ -155,6 +155,7 @@ async def get_next_exercise(
     current_user: User | None = Depends(get_optional_current_user),
     level: Annotated[CEFRLevel | None, Query()] = None,
     topic: Annotated[list[str] | None, Query()] = None,
+    include_completed: bool = False,
 ) -> int | None:
     source, target = await resolve_language_pair(session, source_code, target_code)
     enforce_native_language(current_user, source)
@@ -169,6 +170,9 @@ async def get_next_exercise(
         return await session.scalar(
             candidates.where(Exercise.is_public.is_(True), Exercise.exercise_id > exercise_id)
         )
+
+    if include_completed:
+        return await session.scalar(candidates.where(Exercise.exercise_id > exercise_id))
 
     completed = select(UserExercise.exercise_id).where(
         UserExercise.exercise_id == Exercise.exercise_id,

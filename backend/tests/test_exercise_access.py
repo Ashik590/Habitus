@@ -177,6 +177,33 @@ class ExerciseAccessTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("A2", query.params.values())
         self.assertIn(topics, query.params.values())
 
+    async def test_next_study_exercise_includes_completed_and_preserves_filters(self):
+        self.session.scalar.return_value = 12
+        topics = ["travel", "restaurants-cafes"]
+        for user in (self.user, None):
+            with self.subTest(signed_in=user is not None):
+                self.session.scalar.reset_mock()
+                with patch.object(exercises, "resolve_language_pair", return_value=(self.source, self.target)):
+                    next_id = await exercises.get_next_exercise(
+                        "bn", "en", 10, self.session, user,
+                        level="A2", topic=topics, include_completed=True,
+                    )
+
+                self.assertEqual(next_id, 12)
+                self.session.scalar.assert_awaited_once()
+                query = self.session.scalar.await_args.args[0].compile(dialect=postgresql.dialect())
+                sql = str(query)
+                self.assertNotIn("user_exercises", sql)
+                self.assertIn("exercises.exercise_id >", sql)
+                self.assertNotIn("exercises.exercise_id <", sql)
+                self.assertIn("exercises.is_active IS true", sql)
+                self.assertIn("exercises.source_language_id =", sql)
+                self.assertIn("exercises.target_language_id =", sql)
+                self.assertIn("A2", query.params.values())
+                self.assertIn(topics, query.params.values())
+                if user is None:
+                    self.assertIn("exercises.is_public IS true", sql)
+
     async def test_guest_can_open_public_exercise(self):
         self.session.scalar.return_value = self.exercise(True)
         response = await self.detail()

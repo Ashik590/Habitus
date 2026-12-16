@@ -2342,6 +2342,8 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
 .expired-card h2 { margin: 0 0 8px; color: var(--ink); }
 .expired-card p { color: var(--muted); margin-bottom: 20px; }
 .expired-card .button-row, .action-footer { justify-content: center; margin-top: 24px; }
+.next-exercise-action { display: grid; gap: 8px; max-width: 100%; }
+.next-exercise-action > .form-hint { max-width: 32ch; }
 .recovery-actions { display: flex; justify-content: center; align-items: stretch; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 .recovery-actions > .button { box-sizing: border-box; min-height: 46px; border: 1px solid transparent; }
 .recovery-actions > .button.secondary { background: var(--surface); border-color: var(--rose); box-shadow: 0 2px 4px var(--rose-glow); }

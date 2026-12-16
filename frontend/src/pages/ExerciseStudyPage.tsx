@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { ExerciseAccessNotice } from '../components/ExerciseAccessNotice'
 import { PreferredSolutions } from '../components/PreferredSolutions'
+import { NextExerciseButton } from '../components/NextExerciseButton'
 import { api, ApiError } from '../lib/api'
 import type { ExerciseStudy } from '../types/api'
 
@@ -64,6 +65,7 @@ function StudyContent({ exercise, sourceCode, targetCode, listPath, practicePath
   practicePath: string
 }) {
   const [showSolutions, setShowSolutions] = useState(false)
+  const { search } = useLocation()
   const solutionsId = useId()
   const toggleId = useId()
 
@@ -112,6 +114,7 @@ function StudyContent({ exercise, sourceCode, targetCode, listPath, practicePath
       <p className="form-hint saved-result-note">The {exercise.time_limit_seconds}-second timer starts when you select Start timed practice.</p>
       <div className="button-row action-footer">
         <Link className="button" to={practicePath}>Start timed practice <span aria-hidden="true">→</span></Link>
+        <NextExerciseButton key={search} sourceCode={sourceCode} targetCode={targetCode} exerciseId={exercise.exercise_id} />
         <Link className="button secondary" to={listPath}>All exercises</Link>
       </div>
     </section>
