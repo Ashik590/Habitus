@@ -5,9 +5,11 @@ export const practiceLevels: readonly CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1
 
 export function readExerciseFilters(params: URLSearchParams) {
   const level = params.get('level')
+  const completed = params.get('completed')
   return {
     level: practiceLevels.find((candidate) => candidate === level),
     topics: [...new Set(params.getAll('topic').filter(Boolean))].sort(),
+    completed: completed === 'true' ? true : completed === 'false' ? false : undefined,
   }
 }
 

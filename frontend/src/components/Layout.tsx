@@ -31,6 +31,20 @@ export function Layout() {
   const currentPractice = matchPath('/practice/:sourceCode/:targetCode/exercises/*', pathname)
 
   useEffect(() => {
+    const header = headerRef.current
+    if (!header) return
+
+    const updateHeaderHeight = () => {
+      header.parentElement?.style.setProperty('--site-header-height', `${header.getBoundingClientRect().height}px`)
+    }
+
+    updateHeaderHeight()
+    const observer = new ResizeObserver(updateHeaderHeight)
+    observer.observe(header)
+    return () => { observer.disconnect() }
+  }, [])
+
+  useEffect(() => {
     let scrolled = window.scrollY > 36
     let frameId = 0
 

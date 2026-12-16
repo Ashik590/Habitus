@@ -138,6 +138,63 @@ class ExerciseAccessTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn(topics, query.params.values())
             self.assertIn("A2", query.params.values())
 
+    async def test_completion_filter_applies_before_pagination_and_to_the_total(self):
+        self.session.execute.return_value = SimpleNamespace(all=lambda: [])
+        self.session.scalar.return_value = 3
+        topics = ["travel"]
+        for completed in (True, False):
+            with self.subTest(completed=completed):
+                with patch.object(exercises, "resolve_language_pair", return_value=(self.source, self.target)):
+                    response = await exercises.list_exercises(
+                        "bn", "en", self.session, self.user, "A2", 50, 50,
+                        topic=topics, completed=completed,
+                    )
+
+                self.assertEqual(response.total, 3)
+                for call in (self.session.execute.await_args, self.session.scalar.await_args):
+                    query = call.args[0].compile(dialect=postgresql.dialect())
+                    sql = str(query)
+                    predicate = "exercises.exercise_id IN (SELECT" if completed else "exercises.exercise_id NOT IN (SELECT"
+                    self.assertIn(predicate, sql)
+                    self.assertIn("user_exercises.user_id =", sql)
+                    self.assertIn(self.user.user_id, query.params.values())
+                    self.assertIn("A2", query.params.values())
+                    self.assertIn(topics, query.params.values())
+                self.assertNotIn("LIMIT", str(query))
+                self.assertNotIn("OFFSET", str(query))
+                paginated = self.session.execute.await_args.args[0].compile(dialect=postgresql.dialect())
+                self.assertIn("LIMIT", str(paginated))
+                self.assertIn("OFFSET", str(paginated))
+
+    async def test_guests_ignore_account_completion_filters(self):
+        self.session.execute.return_value = SimpleNamespace(all=lambda: [])
+        for completed in (True, False):
+            with self.subTest(completed=completed):
+                with patch.object(exercises, "resolve_language_pair", return_value=(self.source, self.target)):
+                    await exercises.list_exercises(
+                        "bn", "en", self.session, None, completed=completed,
+                    )
+                sql = str(self.session.execute.await_args.args[0].compile(dialect=postgresql.dialect()))
+                self.assertNotIn("user_exercises", sql)
+
+    async def test_next_exercise_respects_the_selected_completion_filter(self):
+        self.session.scalar.return_value = 12
+        for completed in (True, False):
+            for include_completed in (True, False):
+                with self.subTest(completed=completed, study=include_completed):
+                    with patch.object(exercises, "resolve_language_pair", return_value=(self.source, self.target)):
+                        next_id = await exercises.get_next_exercise(
+                            "bn", "en", 10, self.session, self.user,
+                            completed=completed, include_completed=include_completed,
+                        )
+                    self.assertEqual(next_id, 12)
+                    query = self.session.scalar.await_args.args[0].compile(dialect=postgresql.dialect())
+                    sql = str(query)
+                    predicate = "exercises.exercise_id IN (SELECT" if completed else "exercises.exercise_id NOT IN (SELECT"
+                    self.assertIn(predicate, sql)
+                    self.assertIn(self.user.user_id, query.params.values())
+                    self.assertNotIn("EXISTS", sql)
+
     async def test_guest_next_exercise_is_public_and_later_in_the_same_pair(self):
         self.session.scalar.return_value = 12
         with patch.object(exercises, "resolve_language_pair", return_value=(self.source, self.target)):

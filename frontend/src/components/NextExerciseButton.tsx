@@ -25,10 +25,10 @@ export function NextExerciseButton({ sourceCode, targetCode, exerciseId }: NextE
   async function openNextExercise() {
     if (status === 'loading' || status === 'empty') return
     setStatus('loading')
-    const { level, topics } = readExerciseFilters(new URLSearchParams(search))
+    const { level, topics, completed } = readExerciseFilters(new URLSearchParams(search))
     try {
       const nextId = await api.getNextExercise(
-        sourceCode, targetCode, exerciseId, accessToken, level, topics, true,
+        sourceCode, targetCode, exerciseId, accessToken, level, topics, true, completed,
       )
       if (!mounted.current) return
       if (nextId === null) {

@@ -80,6 +80,15 @@ def exercise_catalog_filters(
     return filters
 
 
+def exercise_completion_filter(user: User, completed: bool):
+    saved_exercises = (
+        select(UserExercise.exercise_id)
+        .where(UserExercise.user_id == user.user_id)
+        .correlate(None)
+    )
+    return Exercise.exercise_id.in_(saved_exercises) if completed else Exercise.exercise_id.not_in(saved_exercises)
+
+
 @router.get("", response_model=ExerciseListResponse)
 async def list_exercises(
     source_code: str,
@@ -90,12 +99,15 @@ async def list_exercises(
     limit: Annotated[int | None, Query(ge=1, le=100)] = None,
     offset: Annotated[int, Query(ge=0)] = 0,
     topic: Annotated[list[str] | None, Query()] = None,
+    completed: bool | None = None,
 ) -> ExerciseListResponse:
     if limit is None:
         limit = 50 if current_user is not None else 20
     source, target = await resolve_language_pair(session, source_code, target_code)
     enforce_native_language(current_user, source)
     filters = exercise_catalog_filters(source, target, level, topic)
+    if current_user is not None and completed is not None:
+        filters.append(exercise_completion_filter(current_user, completed))
 
     score_col = (
         UserExercise.overall_score if current_user is not None else literal(None)
@@ -156,6 +168,7 @@ async def get_next_exercise(
     level: Annotated[CEFRLevel | None, Query()] = None,
     topic: Annotated[list[str] | None, Query()] = None,
     include_completed: bool = False,
+    completed: bool | None = None,
 ) -> int | None:
     source, target = await resolve_language_pair(session, source_code, target_code)
     enforce_native_language(current_user, source)
@@ -166,6 +179,8 @@ async def get_next_exercise(
         .order_by(Exercise.exercise_id)
         .limit(1)
     )
+    if current_user is not None and completed is not None:
+        candidates = candidates.where(exercise_completion_filter(current_user, completed))
     if current_user is None:
         return await session.scalar(
             candidates.where(Exercise.is_public.is_(True), Exercise.exercise_id > exercise_id)
@@ -174,13 +189,13 @@ async def get_next_exercise(
     if include_completed:
         return await session.scalar(candidates.where(Exercise.exercise_id > exercise_id))
 
-    completed = select(UserExercise.exercise_id).where(
+    saved_result = select(UserExercise.exercise_id).where(
         UserExercise.exercise_id == Exercise.exercise_id,
         UserExercise.user_id == current_user.user_id,
     ).exists()
-    unfinished = candidates.where(~completed)
-    following = unfinished.where(Exercise.exercise_id > exercise_id).scalar_subquery()
-    earlier = unfinished.where(Exercise.exercise_id < exercise_id).scalar_subquery()
+    eligible = candidates.where(~saved_result) if completed is None else candidates
+    following = eligible.where(Exercise.exercise_id > exercise_id).scalar_subquery()
+    earlier = eligible.where(Exercise.exercise_id < exercise_id).scalar_subquery()
     return await session.scalar(select(func.coalesce(following, earlier)))
 
 

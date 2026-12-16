@@ -148,8 +148,10 @@ export const api = {
     offset = 0,
     limit = token ? 50 : 20,
     topics: readonly string[] = [],
+    completed?: boolean,
   ) => {
     const params = exerciseFilterParams(level, topics)
+    if (token && completed !== undefined) params.set('completed', String(completed))
     if (offset > 0) params.append('offset', String(offset))
     params.append('limit', String(limit))
     const query = params.toString() ? `?${params.toString()}` : ''
@@ -160,9 +162,10 @@ export const api = {
     )
   },
   getExercise: (sourceCode: string, targetCode: string, id: string, token?: string | null) => request<Exercise>(`/practice/${sourceCode}/${targetCode}/exercises/${id}`, {}, token),
-  getNextExercise: (sourceCode: string, targetCode: string, id: number, token?: string | null, level?: CefrLevel, topics: readonly string[] = [], includeCompleted = false) => {
+  getNextExercise: (sourceCode: string, targetCode: string, id: number, token?: string | null, level?: CefrLevel, topics: readonly string[] = [], includeCompleted = false, completed?: boolean) => {
     const params = exerciseFilterParams(level, topics)
     if (includeCompleted) params.set('include_completed', 'true')
+    if (token && completed !== undefined) params.set('completed', String(completed))
     const query = params.size ? `?${params.toString()}` : ''
     return request<number | null>(`/practice/${sourceCode}/${targetCode}/exercises/${id}/next${query}`, {}, token)
   },

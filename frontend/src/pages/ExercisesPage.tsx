@@ -19,8 +19,9 @@ export function ExercisesPage() {
   const { user, isInitializing, updateTargetLanguage } = useAuth()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { level, topics: selectedTopics } = readExerciseFilters(searchParams)
+  const { level, topics: selectedTopics, completed } = readExerciseFilters(searchParams)
   const selectedLevel = level ?? 'All'
+  const selectedCompletion = user ? completed : undefined
   const [topicsOpen, setTopicsOpen] = useState(false)
   const [practiceLanguages, setPracticeLanguages] = useState<Language[]>([])
   const [savingLanguage, setSavingLanguage] = useState(false)
@@ -70,13 +71,20 @@ export function ExercisesPage() {
     if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true })
   }
 
+  function updateCompletion(value: string) {
+    const next = new URLSearchParams(searchParams)
+    if (value === 'all') next.delete('completed')
+    else next.set('completed', value)
+    setSearchParams(next, { replace: true })
+  }
+
   const targetLanguageName = practiceLanguages.find((language) => language.code === targetCode)?.name
     ?? languageNames[targetCode]
     ?? targetCode.toUpperCase()
-  const filterKey = JSON.stringify([sourceCode, targetCode, user?.user_id, selectedLevel, selectedTopics])
+  const filterKey = JSON.stringify([sourceCode, targetCode, user?.user_id, selectedLevel, selectedTopics, selectedCompletion])
 
   return (
-    <section>
+    <section className="exercise-catalog">
       <div className="page-heading exercise-page-heading">
         <div>
           <Link className="back-link" to={user ? '/profile' : { pathname: '/practice', search: searchParams.toString() }}>
@@ -101,17 +109,32 @@ export function ExercisesPage() {
           </label>
           {languageError && <p className="form-hint exercise-language-error" role="status">{languageError}</p>}
         </div>
-        <div className="level-filter" aria-label="Filter by CEFR level">
-          {levels.map((level) => (
-            <button className={level === selectedLevel ? 'active' : ''} key={level} type="button" aria-pressed={level === selectedLevel} onClick={() => updateLevel(level)}>{level}</button>
-          ))}
-        </div>
       </div>
       <div className="exercise-browser">
-        <aside className="topic-filter">
-          <button className="button secondary topic-filter-toggle" type="button" aria-expanded={topicsOpen} aria-controls="exercise-topic-filters" onClick={() => setTopicsOpen((open) => !open)}>
-            Topics{selectedTopics.length ? ` (${selectedTopics.length})` : ''}
-          </button>
+        <aside className="topic-filter" aria-label="Exercise filters">
+          <div className="exercise-filter-levels">
+            <p className="exercise-filter-label">Level</p>
+            <div className="level-filter" aria-label="Filter by CEFR level">
+              {levels.map((level) => (
+                <button className={level === selectedLevel ? 'active' : ''} key={level} type="button" aria-pressed={level === selectedLevel} onClick={() => updateLevel(level)}>{level}</button>
+              ))}
+            </div>
+          </div>
+          <div className={`exercise-filter-controls${user ? '' : ' guest'}`}>
+            {user && (
+              <label className="exercise-filter-progress">
+                <span className="exercise-filter-label">Progress</span>
+                <select value={selectedCompletion === undefined ? 'all' : String(selectedCompletion)} onChange={(event) => updateCompletion(event.target.value)}>
+                  <option value="all">All exercises</option>
+                  <option value="true">Completed</option>
+                  <option value="false">Not completed</option>
+                </select>
+              </label>
+            )}
+            <button className="button secondary topic-filter-toggle" type="button" aria-expanded={topicsOpen} aria-controls="exercise-topic-filters" onClick={() => setTopicsOpen((open) => !open)}>
+              Topics{selectedTopics.length ? ` (${selectedTopics.length})` : ''}
+            </button>
+          </div>
           <div id="exercise-topic-filters" className={topicsOpen ? 'topic-filter-panel is-open' : 'topic-filter-panel'}>
             <div className="topic-filter-content">
               <fieldset>
@@ -137,7 +160,7 @@ export function ExercisesPage() {
         </aside>
         <div className="exercise-browser-results">
           {isInitializing ? <p className="status-message" role="status">Loading exercises…</p> : (
-            <ExerciseResults key={filterKey} sourceCode={sourceCode} targetCode={targetCode} level={selectedLevel} topicQuery={new URLSearchParams(selectedTopics.map((slug) => ['topic', slug])).toString()} clearTopics={() => updateTopics([])} />
+            <ExerciseResults key={filterKey} sourceCode={sourceCode} targetCode={targetCode} level={selectedLevel} completed={selectedCompletion} topicQuery={new URLSearchParams(selectedTopics.map((slug) => ['topic', slug])).toString()} clearTopics={() => updateTopics([])} />
           )}
         </div>
       </div>
@@ -145,10 +168,11 @@ export function ExercisesPage() {
   )
 }
 
-function ExerciseResults({ sourceCode, targetCode, level, topicQuery, clearTopics }: {
+function ExerciseResults({ sourceCode, targetCode, level, completed, topicQuery, clearTopics }: {
   sourceCode: string
   targetCode: string
   level: CefrLevel | 'All'
+  completed?: boolean
   topicQuery: string
   clearTopics: () => void
 }) {
@@ -166,7 +190,7 @@ function ExerciseResults({ sourceCode, targetCode, level, topicQuery, clearTopic
   useEffect(() => {
     let cancelled = false
     const topics = new URLSearchParams(topicQuery).getAll('topic')
-    api.getExercises(sourceCode, targetCode, accessToken, selectedLevel, 0, pageSize, topics)
+    api.getExercises(sourceCode, targetCode, accessToken, selectedLevel, 0, pageSize, topics, completed)
       .then((response) => {
         if (!cancelled) {
           setExercises(response.items)
@@ -179,7 +203,7 @@ function ExerciseResults({ sourceCode, targetCode, level, topicQuery, clearTopic
       })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [accessToken, pageSize, selectedLevel, sourceCode, targetCode, topicQuery])
+  }, [accessToken, pageSize, selectedLevel, sourceCode, targetCode, topicQuery, completed])
 
   async function handleLoadMore() {
     if (loadingMore || exercises.length >= total) return
@@ -194,6 +218,7 @@ function ExerciseResults({ sourceCode, targetCode, level, topicQuery, clearTopic
         exercises.length,
         pageSize,
         new URLSearchParams(topicQuery).getAll('topic'),
+        completed,
       )
       setExercises((prev) => [...prev, ...response.items])
       setTotal(response.total)

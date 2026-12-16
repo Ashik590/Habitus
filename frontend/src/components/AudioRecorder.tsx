@@ -42,7 +42,7 @@ export function AudioRecorder({
   const navigate = useNavigate()
   const { search } = useLocation()
   const listPath = `/practice/${sourceCode}/${targetCode}/exercises`
-  const { level, topics } = readExerciseFilters(new URLSearchParams(search))
+  const { level, topics, completed } = readExerciseFilters(new URLSearchParams(search))
   const [status, setStatus] = useState<RecorderStatus>('active')
   const [remainingSeconds, setRemainingSeconds] = useState(timeLimitSeconds)
   const [feedbackLanguage, setFeedbackLanguage] = useState<'en' | 'bn'>('en')
@@ -286,7 +286,7 @@ export function AudioRecorder({
   async function openNextExercise() {
     setNextExerciseStatus('loading')
     try {
-      const nextId = await api.getNextExercise(sourceCode, targetCode, exerciseId, accessToken, level, topics)
+      const nextId = await api.getNextExercise(sourceCode, targetCode, exerciseId, accessToken, level, topics, false, completed)
       if (!mountedRef.current) return
       if (nextId === null) {
         setNextExerciseStatus('empty')
