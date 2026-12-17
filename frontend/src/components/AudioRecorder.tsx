@@ -402,6 +402,11 @@ export function AudioRecorder({
                   Record again
                 </button>
               )}
+              {status === 'expired' && (
+                <Link className="button secondary" to={`${listPath}/${exerciseId}/study${search}`}>
+                  Study exercise
+                </Link>
+              )}
               <Link className="button secondary" to={listPath + search}>
                 Back to exercises
               </Link>
