@@ -24,13 +24,13 @@
   }
 
   .nav-item {
-    padding: 7px 10px;
+    padding: 0 10px;
     font-size: .85rem;
     white-space: nowrap;
   }
 
-  .nav-cta-btn {
-    padding: 8px 12px;
+  .site-nav .nav-cta-btn {
+    padding: 0 12px;
     font-size: .84rem;
     white-space: nowrap;
   }
@@ -60,8 +60,8 @@
     flex-shrink: 0;
     gap: 8px;
     font-size: 1.2rem;
-    padding: 4px 8px 4px 6px;
-    margin-left: -6px;
+    padding: 4px 12px 4px 8px;
+    margin-left: -8px;
   }
 
   .brand-logo {
@@ -75,20 +75,18 @@
     flex-wrap: nowrap;
   }
 
-  .nav-primary-rail {
+  .nav-primary-rail,
+  .nav-account-group {
     gap: 2px;
+    height: 40px;
     padding: 3px;
     border-radius: 11px;
     flex-wrap: nowrap;
   }
 
-  .nav-account-group {
-    gap: 4px;
-    flex-wrap: nowrap;
-  }
-
   .nav-item {
-    padding: 6px 8px;
+    height: 32px;
+    padding: 0 8px;
     gap: 5px;
     font-size: .78rem;
     white-space: nowrap;
@@ -109,8 +107,10 @@
     margin: 0 1px;
   }
 
-  .nav-cta-btn {
-    padding: 7px 10px;
+  .site-nav .nav-cta-btn {
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 8px;
     font-size: .77rem;
     white-space: nowrap;
   }
@@ -168,8 +168,8 @@
 
   .site-header > .brand {
     justify-self: start;
-    margin: 0;
-    padding: 6px 0;
+    margin: 0 0 0 -6px;
+    padding: 5px 12px 5px 6px;
   }
 
   .brand-tagline {
@@ -251,12 +251,19 @@
 
   .site-nav .nav-item,
   .site-nav .nav-cta-btn {
+    width: auto;
+    height: auto;
     min-width: 0;
     min-height: 44px;
     padding: 10px 10px;
     font-size: .88rem;
     white-space: normal;
     text-align: center;
+  }
+
+  :where(.site-nav) .nav-item {
+    background: rgba(255, 253, 251, .9);
+    border-color: rgba(231, 204, 214, .82);
   }
 
   .site-nav .nav-item::after {
