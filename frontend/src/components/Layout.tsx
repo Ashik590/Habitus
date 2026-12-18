@@ -24,10 +24,13 @@ export function Layout() {
   const { pathname, key } = useLocation()
   const navigationType = useNavigationType()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false)
   const [isScrolled, setIsScrolled] = useState(() => window.scrollY > 48)
   const [isMobileView, setIsMobileView] = useState(() => window.matchMedia('(max-width: 720px)').matches)
   const headerRef = useRef<HTMLElement | null>(null)
   const menuButtonRef = useRef<HTMLButtonElement | null>(null)
+  const logoutTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const cancelLogoutRef = useRef<HTMLButtonElement | null>(null)
   const previousPath = useRef('')
   const currentPractice = matchPath('/practice/:sourceCode/:targetCode/exercises/*', pathname)
   const practicePath = practiceEntryPath(user)
@@ -126,6 +129,36 @@ export function Layout() {
     }
   }, [mobileMenuOpen])
 
+  function closeLogoutConfirm() {
+    setLogoutConfirmOpen(false)
+    ;(isMobileView ? menuButtonRef : logoutTriggerRef).current?.focus()
+  }
+
+  useEffect(() => {
+    if (!logoutConfirmOpen) return
+
+    cancelLogoutRef.current?.focus()
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setLogoutConfirmOpen(false)
+        ;(isMobileView ? menuButtonRef : logoutTriggerRef).current?.focus()
+      }
+    }
+
+    function closeOnHistoryNavigation() {
+      setLogoutConfirmOpen(false)
+    }
+
+    document.addEventListener('keydown', closeOnEscape)
+    window.addEventListener('popstate', closeOnHistoryNavigation)
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape)
+      window.removeEventListener('popstate', closeOnHistoryNavigation)
+    }
+  }, [isMobileView, logoutConfirmOpen])
+
   return (
     <div className="app-shell">
       <header className={`site-header${isScrolled ? ' is-scrolled' : ''}`} ref={headerRef}>
@@ -185,7 +218,13 @@ export function Layout() {
                     </span>
                     <span>Dashboard</span>
                   </NavLink>
-                  <button className="nav-item nav-logout-btn" type="button" onClick={logout}>
+                  <button
+                    ref={logoutTriggerRef}
+                    className="nav-item nav-logout-btn"
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={() => setLogoutConfirmOpen(true)}
+                  >
                     Log out
                   </button>
                 </div>
@@ -289,6 +328,49 @@ export function Layout() {
           </div>
         </div>
       </footer>
+      {user && logoutConfirmOpen && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="logout-modal-title"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeLogoutConfirm()
+          }}
+        >
+          <div className="modal-card logout-modal">
+            <div className="modal-header">
+              <p className="eyebrow">Account session</p>
+            </div>
+            <h2 id="logout-modal-title">Log out of Habitus?</h2>
+            <div className="modal-body">
+              <p>
+                You are currently signed in as <strong>{user.name || user.username}</strong>. Any unsubmitted voice recording in progress will be lost.
+              </p>
+            </div>
+            <div className="modal-actions">
+              <button
+                ref={cancelLogoutRef}
+                className="button secondary"
+                type="button"
+                onClick={closeLogoutConfirm}
+              >
+                Stay signed in
+              </button>
+              <button
+                className="button button-sheen"
+                type="button"
+                onClick={() => {
+                  setLogoutConfirmOpen(false)
+                  void logout()
+                }}
+              >
+                Log out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

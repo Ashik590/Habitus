@@ -2845,6 +2845,14 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
 .exercise-modal {
   border-top: 3px solid var(--rose);
 }
+.logout-modal {
+  width: min(440px, 100%);
+  border-top: 3px solid var(--rose);
+}
+.logout-modal .modal-body strong {
+  color: var(--ink);
+  font-weight: 700;
+}
 .exercise-modal-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3788,6 +3796,7 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
   .exercise-list > .exercise-row,
   .exercise-skeleton-block,
   .exercise-modal,
+  .logout-modal,
   .recorder-wave i,
   .evaluation-wait,
   .evaluation-wait-dot,
