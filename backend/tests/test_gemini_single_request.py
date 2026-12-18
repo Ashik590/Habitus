@@ -247,7 +247,15 @@ class GeminiAudioEvaluationTests(unittest.TestCase):
         for solution in self.exercise.preferred_solutions:
             self.assertNotIn(solution, transcription_prompt)
             self.assertIn(solution, scoring_prompt)
-        self.assertNotIn(self.exercise.source_text, transcription_prompt + scoring_prompt)
+        self.assertNotIn(self.exercise.source_text, transcription_prompt)
+        scoring_input = json.loads(scoring_prompt.rsplit("\n\n", maxsplit=1)[1])
+        self.assertEqual(scoring_input, {
+            "source_language": "Bengali",
+            "target_language": "English",
+            "exercise_prompt": self.exercise.source_text,
+            "transcript": transcript,
+            "preferred_solutions": self.exercise.preferred_solutions,
+        })
         self.assertEqual(result.recognized_translation, transcript)
         self.assertEqual(result.fluency_score, 90)
         self.assertEqual(result.grammar_score, 70)
