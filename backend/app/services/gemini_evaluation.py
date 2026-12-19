@@ -22,8 +22,6 @@ from app.schemas.evaluation import (
 logger = logging.getLogger(__name__)
 # Route INFO metrics through the server's existing console handler.
 timing_logger = logging.getLogger("uvicorn.habitus.gemini")
-EVALUATION_TIMEOUT_SECONDS = 20
-EVALUATION_MODEL = "gemini-3.5-flash-lite"
 
 
 class EvaluationServiceError(Exception):
@@ -120,6 +118,13 @@ async def _generate_evaluation(
     stage: str,
 ) -> types.GenerateContentResponse:
     """Evaluate using one key, with one retry for temporary provider failures."""
+    model = (
+        settings.gemini_model_step_2 if stage == "reference_scoring" else settings.gemini_model_step_1
+    )
+    thinking_level = types.ThinkingLevel(
+        settings.gemini_thinking_level_step_2 if stage == "reference_scoring"
+        else settings.gemini_thinking_level_step_1
+    )
     if not settings.gemini_api_key or not settings.gemini_api_key.strip():
         logger.error("GEMINI_API_KEY is not configured")
         raise EvaluationServiceError("Please retry again.")
@@ -129,7 +134,7 @@ async def _generate_evaluation(
         async with genai.Client(
             api_key=settings.gemini_api_key.strip(),
             http_options=types.HttpOptions(
-                timeout=EVALUATION_TIMEOUT_SECONDS * 1000,
+                timeout=max(1, int(settings.gemini_evaluation_timeout_seconds * 1000)),
                 # Two total attempts: the initial call plus one automatic retry.
                 # Keep retries here only, rather than adding a second retry loop.
                 retry_options=types.HttpRetryOptions(
@@ -141,21 +146,22 @@ async def _generate_evaluation(
             ),
         ).aio as client:
             response = await client.models.generate_content(
-                model=EVALUATION_MODEL,
+                model=model,
                 contents=contents,
                 config=types.GenerateContentConfig(
                     temperature=0.0,
                     response_mime_type="application/json",
                     response_schema=response_schema,
-                    thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.MEDIUM),
+                    thinking_config=types.ThinkingConfig(thinking_level=thinking_level),
                 ),
             )
     except (errors.APIError, httpx.HTTPError) as exc:
         logger.exception(
             "Gemini evaluation failed after permitted request attempts "
-            "(model=%s stage=%s thinking=medium elapsed=%.2fs)",
-            EVALUATION_MODEL,
+            "(model=%s stage=%s thinking=%s elapsed=%.2fs)",
+            model,
             stage,
+            thinking_level.value.lower(),
             perf_counter() - started_at,
         )
         if isinstance(exc, errors.APIError) and exc.code == 503:
@@ -172,10 +178,11 @@ async def _generate_evaluation(
 
     usage = response.usage_metadata
     timing_logger.info(
-        "Gemini evaluation model=%s stage=%s thinking=medium elapsed=%.2fs "
+        "Gemini evaluation model=%s stage=%s thinking=%s elapsed=%.2fs "
         "input_tokens=%s output_tokens=%s thinking_tokens=%s",
-        EVALUATION_MODEL,
+        model,
         stage,
+        thinking_level.value.lower(),
         perf_counter() - started_at,
         usage.prompt_token_count if usage else None,
         usage.candidates_token_count if usage else None,
@@ -323,11 +330,12 @@ async def evaluate_audio(
     mime_type: str,
     feedback_language: FeedbackLanguage,
 ) -> GeminiEvaluation:
+    timeout_seconds = settings.gemini_evaluation_timeout_seconds
     try:
-        async with asyncio.timeout(EVALUATION_TIMEOUT_SECONDS):
+        async with asyncio.timeout(timeout_seconds):
             return await _evaluate_audio(exercise, audio_bytes, mime_type, feedback_language)
     except TimeoutError as exc:
-        logger.warning("Speech evaluation exceeded the %ss deadline", EVALUATION_TIMEOUT_SECONDS)
+        logger.warning("Speech evaluation exceeded the %gs deadline", timeout_seconds)
         raise EvaluationServiceError(
             "Speech evaluation took too long to respond. Please try again shortly.",
             status_code=504,

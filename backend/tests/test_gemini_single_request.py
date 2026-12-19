@@ -25,7 +25,7 @@ VALID_EVALUATION = {
 
 
 class GeminiRetryTests(unittest.TestCase):
-    def call_with_transport(self, handler):
+    def call_with_transport(self, handler, *, stage="transcription"):
         """Exercise the real SDK retry policy with an in-memory HTTP transport."""
         def create_client(**kwargs):
             options = kwargs["http_options"].model_copy(update={
@@ -43,12 +43,19 @@ class GeminiRetryTests(unittest.TestCase):
 
         with (
             patch.object(evaluation.settings, "gemini_api_key", "offline-test-key"),
+            patch.object(evaluation.settings, "gemini_model_step_1", "step-1-test-model"),
+            patch.object(evaluation.settings, "gemini_model_step_2", "step-2-test-model"),
+            patch.object(evaluation.settings, "gemini_thinking_level_step_1", "LOW"),
+            patch.object(evaluation.settings, "gemini_thinking_level_step_2", "MEDIUM"),
             patch.object(evaluation.genai, "Client", side_effect=create_client),
         ):
             return asyncio.run(evaluation._generate_evaluation(
                 "Evaluate this recording.",
-                response_schema=evaluation.GeminiAudioAssessment,
-                stage="transcription",
+                response_schema=(
+                    evaluation.GeminiTranslationAssessment if stage == "reference_scoring"
+                    else evaluation.GeminiAudioAssessment
+                ),
+                stage=stage,
             ))
 
     def test_permanent_and_rate_limit_errors_are_not_retried(self):
@@ -141,27 +148,32 @@ class GeminiRetryTests(unittest.TestCase):
         self.assertEqual(len(requests), 2)
 
     def test_success_returns_response_after_one_request(self):
-        requests = []
+        for stage, thinking_level, model in (
+            ("transcription", "LOW", "step-1-test-model"),
+            ("reference_scoring", "MEDIUM", "step-2-test-model"),
+        ):
+            with self.subTest(stage=stage):
+                requests = []
 
-        def handler(request):
-            requests.append(request)
-            return httpx.Response(200, json={
-                "candidates": [{
-                    "content": {
-                        "role": "model",
-                        "parts": [{"text": json.dumps(VALID_EVALUATION)}],
-                    },
-                    "finishReason": "STOP",
-                }],
-            })
+                def handler(request):
+                    requests.append(request)
+                    return httpx.Response(200, json={
+                        "candidates": [{
+                            "content": {
+                                "role": "model",
+                                "parts": [{"text": json.dumps(VALID_EVALUATION)}],
+                            },
+                            "finishReason": "STOP",
+                        }],
+                    })
 
-        response = self.call_with_transport(handler)
-        self.assertEqual(json.loads(response.text), VALID_EVALUATION)
-        self.assertEqual(len(requests), 1)
-        self.assertIn("/models/gemini-3.5-flash-lite:generateContent", requests[0].url.path)
-        config = json.loads(requests[0].content)["generationConfig"]
-        # The SDK leaves the nested ThinkingConfig fields in snake_case.
-        self.assertEqual(config["thinkingConfig"]["thinking_level"], "MEDIUM")
+                response = self.call_with_transport(handler, stage=stage)
+                self.assertEqual(json.loads(response.text), VALID_EVALUATION)
+                self.assertEqual(len(requests), 1)
+                self.assertIn(f"/models/{model}:generateContent", requests[0].url.path)
+                config = json.loads(requests[0].content)["generationConfig"]
+                # The SDK leaves the nested ThinkingConfig fields in snake_case.
+                self.assertEqual(config["thinkingConfig"]["thinking_level"], thinking_level)
 
     def test_missing_key_does_not_call_provider(self):
         with (
@@ -190,26 +202,35 @@ class GeminiAudioEvaluationTests(unittest.TestCase):
         )
 
     def test_evaluation_deadline_cancels_an_inflight_request(self):
-        cancelled = False
+        for blocked_stage in ("transcription", "reference_scoring"):
+            with self.subTest(stage=blocked_stage):
+                cancelled = False
 
-        async def wait_for_provider(**kwargs):
-            nonlocal cancelled
-            try:
-                await asyncio.Future()
-            except asyncio.CancelledError:
-                cancelled = True
-                raise
+                async def wait_for_provider(**kwargs):
+                    nonlocal cancelled
+                    if kwargs["stage"] != blocked_stage:
+                        return SimpleNamespace(text=json.dumps({
+                            "recognized_translation": "I go to school.",
+                            "speech_status": "target_language",
+                            "fluency_score": 90,
+                        }))
+                    try:
+                        await asyncio.Future()
+                    except asyncio.CancelledError:
+                        cancelled = True
+                        raise
 
-        with (
-            patch.object(evaluation.settings, "gemini_api_key", "offline-test-key"),
-            patch.object(evaluation, "EVALUATION_TIMEOUT_SECONDS", 0.01),
-            patch.object(evaluation, "_generate_evaluation", side_effect=wait_for_provider),
-            self.assertRaises(evaluation.EvaluationServiceError) as failure,
-        ):
-            asyncio.run(evaluation.evaluate_audio(self.exercise, b"recording", "audio/webm", "en"))
+                with (
+                    patch.object(evaluation.settings, "gemini_api_key", "offline-test-key"),
+                    patch.object(evaluation.settings, "gemini_evaluation_timeout_seconds", 0.01),
+                    patch.object(evaluation, "_generate_evaluation", side_effect=wait_for_provider) as generate,
+                    self.assertRaises(evaluation.EvaluationServiceError) as failure,
+                ):
+                    asyncio.run(evaluation.evaluate_audio(self.exercise, b"recording", "audio/webm", "en"))
 
-        self.assertTrue(cancelled)
-        self.assertEqual(failure.exception.status_code, 504)
+                self.assertTrue(cancelled)
+                self.assertEqual(failure.exception.status_code, 504)
+                self.assertEqual(generate.await_args.kwargs["stage"], blocked_stage)
 
     def test_two_step_evaluation_separates_audio_and_reference_scoring(self):
         self.exercise.preferred_solutions = ["I go to school.", "I attend school."]

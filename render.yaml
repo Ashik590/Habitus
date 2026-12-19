@@ -28,5 +28,13 @@ services:
         value: "true"
       - key: REFRESH_COOKIE_SAMESITE
         value: lax
-      - key: GEMINI_MODEL
-        value: gemini-2.5-flash
+      - key: GEMINI_MODEL_STEP_1
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_MODEL_STEP_2
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_THINKING_LEVEL_STEP_1
+        value: HIGH
+      - key: GEMINI_THINKING_LEVEL_STEP_2
+        value: HIGH
+      - key: GEMINI_EVALUATION_TIMEOUT_SECONDS
+        value: "20"

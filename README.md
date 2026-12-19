@@ -6,15 +6,30 @@ transcription, AI feedback, and a personal learning dashboard.
 
 Stack: React, TypeScript, Vite, FastAPI, PostgreSQL, and Gemini.
 
-The browser records audio without producing a transcript. The backend sends
-the recording, source sentence, language direction, CEFR level, and scoring
-instructions to Gemini. A temporary server failure or network timeout permits
-one automatic retry (at most two attempts using the same API key). Invalid
-requests, authentication errors, and rate-limit responses are not retried.
-Preferred solutions from the database
-are not included. Gemini transcribes the audible response and evaluates it;
-recommended translations are generated independently from the source sentence.
-Neither Whisper nor browser speech recognition is used.
+The browser records audio without producing a transcript. The backend evaluates
+it in two Gemini steps using the same API key:
+
+1. `GEMINI_MODEL_STEP_1` transcribes the audio and scores fluency. It does not
+   receive the exercise prompt or preferred solutions.
+2. `GEMINI_MODEL_STEP_2` scores accuracy, grammar, and naturalness and provides
+   feedback using the transcript, exercise prompt, language
+   direction, and preferred solutions.
+
+Both models default to `gemini-3.5-flash-lite`. Set them independently in
+`backend/.env` or Render's environment settings, then restart or redeploy the
+backend. These replace the unused `GEMINI_MODEL` setting. Step one's model must
+accept audio, and both models must support their configured thinking levels.
+`GEMINI_THINKING_LEVEL_STEP_1` and `GEMINI_THINKING_LEVEL_STEP_2` independently
+control reasoning effort. Both default to `HIGH`; accepted values are `MINIMAL`,
+`LOW`, `MEDIUM`, and `HIGH` (case-insensitive), subject to model support.
+`GEMINI_EVALUATION_TIMEOUT_SECONDS` sets one overall evaluation budget, including
+both steps, audio conversion, and retries. It defaults to 20 seconds and must be
+a positive, finite number. Upload, database access, and network time are additional.
+
+A temporary server failure or network timeout permits one automatic retry per
+step (at most two attempts per step using the same API key). Invalid requests,
+authentication errors, and rate-limit responses are not retried. Neither Whisper
+nor browser speech recognition is used.
 
 ## Accounts and practice preferences
 

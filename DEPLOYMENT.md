@@ -137,6 +137,11 @@ Supply these environment variables when prompted:
 | --- | --- |
 | `DATABASE_URL` | The Supabase session-pooler URI from step 1 |
 | `GEMINI_API_KEY` | Your Gemini API key |
+| `GEMINI_MODEL_STEP_1` | Audio transcription and fluency model; defaults to `gemini-3.5-flash-lite` |
+| `GEMINI_MODEL_STEP_2` | Translation scoring and feedback model; defaults to `gemini-3.5-flash-lite` |
+| `GEMINI_THINKING_LEVEL_STEP_1` | Step-one thinking level; defaults to `HIGH` |
+| `GEMINI_THINKING_LEVEL_STEP_2` | Step-two thinking level; defaults to `HIGH` |
+| `GEMINI_EVALUATION_TIMEOUT_SECONDS` | Overall evaluation budget in seconds, including both steps and retries; defaults to `20` |
 | `SUPABASE_URL` | `https://YOUR_PROJECT.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Backend-only service_role key |
 | `FRONTEND_ORIGIN` | Your Render HTTPS origin, without a trailing slash |
@@ -148,8 +153,18 @@ CORS for its initial load. The blueprint generates the JWT secret and enables
 secure refresh cookies automatically.
 
 Docker builds the frontend and installs backend dependencies. Gemini transcribes
-and evaluates the recording directly, without browser transcripts or preferred
-solutions from the database.
+the recording and scores fluency in step one. Step two evaluates the transcript
+against the exercise prompt and preferred solutions.
+The two models can be configured independently using `GEMINI_MODEL_STEP_1` and
+`GEMINI_MODEL_STEP_2`; replace any old `GEMINI_MODEL` variable with these settings.
+Configure reasoning effort independently with `GEMINI_THINKING_LEVEL_STEP_1` and
+`GEMINI_THINKING_LEVEL_STEP_2`. Both default to `HIGH`; supported setting values
+are `MINIMAL`, `LOW`, `MEDIUM`, and `HIGH` (case-insensitive). Choose levels
+supported by the selected models.
+Changing these settings requires a restart or redeploy.
+`GEMINI_EVALUATION_TIMEOUT_SECONDS` sets a shared deadline for audio conversion,
+both evaluation steps, and retries (20 seconds by default). Upload, database
+access, and network time are additional.
 No Whisper model is downloaded or loaded on the server. Remove obsolete
 `WHISPER_MODEL` and `HF_HUB_OFFLINE` variables from Render if present.
 Startup applies migrations, then starts one Uvicorn worker. No separate
