@@ -27,7 +27,7 @@ export function Layout() {
   const { pathname, key } = useLocation()
   const navigationType = useNavigationType()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false)
+  const [logoutConfirmState, setLogoutConfirmState] = useState<'closed' | 'open' | 'closing'>('closed')
   const [isScrolled, setIsScrolled] = useState(() => window.scrollY > 48)
   const [isMobileView, setIsMobileView] = useState(() => window.matchMedia('(max-width: 720px)').matches)
   const headerRef = useRef<HTMLElement | null>(null)
@@ -133,25 +133,34 @@ export function Layout() {
   }, [mobileMenuOpen])
 
   function closeLogoutConfirm() {
-    setLogoutConfirmOpen(false)
-    ;(isMobileView ? menuButtonRef : logoutTriggerRef).current?.focus()
+    if (logoutConfirmState !== 'open') return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setLogoutConfirmState('closed')
+      ;(isMobileView ? menuButtonRef : logoutTriggerRef).current?.focus()
+      return
+    }
+    setLogoutConfirmState('closing')
   }
 
   useEffect(() => {
-    if (!logoutConfirmOpen) return
+    if (logoutConfirmState !== 'open') return
 
     cancelLogoutRef.current?.focus()
 
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         event.preventDefault()
-        setLogoutConfirmOpen(false)
-        ;(isMobileView ? menuButtonRef : logoutTriggerRef).current?.focus()
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          setLogoutConfirmState('closed')
+          ;(isMobileView ? menuButtonRef : logoutTriggerRef).current?.focus()
+          return
+        }
+        setLogoutConfirmState('closing')
       }
     }
 
     function closeOnHistoryNavigation() {
-      setLogoutConfirmOpen(false)
+      setLogoutConfirmState('closed')
     }
 
     document.addEventListener('keydown', closeOnEscape)
@@ -160,7 +169,16 @@ export function Layout() {
       document.removeEventListener('keydown', closeOnEscape)
       window.removeEventListener('popstate', closeOnHistoryNavigation)
     }
-  }, [isMobileView, logoutConfirmOpen])
+  }, [isMobileView, logoutConfirmState])
+
+  useEffect(() => {
+    if (logoutConfirmState !== 'closing') return
+    const timer = window.setTimeout(() => {
+      setLogoutConfirmState('closed')
+      ;(isMobileView ? menuButtonRef : logoutTriggerRef).current?.focus()
+    }, 220)
+    return () => { window.clearTimeout(timer) }
+  }, [isMobileView, logoutConfirmState])
 
   return (
     <div className="app-shell">
@@ -216,7 +234,7 @@ export function Layout() {
                       className="nav-item nav-logout-btn"
                       type="button"
                       aria-haspopup="dialog"
-                      onClick={() => setLogoutConfirmOpen(true)}
+                      onClick={() => setLogoutConfirmState('open')}
                     >
                       Log out
                     </button>
@@ -347,14 +365,20 @@ export function Layout() {
           </div>
         </div>
       </footer>
-      {user && logoutConfirmOpen && (
+      {user && logoutConfirmState !== 'closed' && (
         <div
-          className="modal-backdrop"
+          className={`modal-backdrop logout-modal-backdrop${logoutConfirmState === 'closing' ? ' is-closing' : ''}`}
           role="dialog"
           aria-modal="true"
           aria-labelledby="logout-modal-title"
           onClick={(event) => {
             if (event.target === event.currentTarget) closeLogoutConfirm()
+          }}
+          onAnimationEnd={(event) => {
+            if (event.target === event.currentTarget && logoutConfirmState === 'closing') {
+              setLogoutConfirmState('closed')
+              ;(isMobileView ? menuButtonRef : logoutTriggerRef).current?.focus()
+            }
           }}
         >
           <div className="modal-card logout-modal">
@@ -380,7 +404,7 @@ export function Layout() {
                 className="button button-sheen"
                 type="button"
                 onClick={() => {
-                  setLogoutConfirmOpen(false)
+                  setLogoutConfirmState('closed')
                   void logout()
                 }}
               >
