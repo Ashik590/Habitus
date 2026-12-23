@@ -1,5 +1,6 @@
 :root {
   --font-serif: "Newsreader", Garamond, Georgia, serif;
+  --font-brand: "Cormorant Garamond", "Newsreader", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-bengali: "Hind Siliguri", "Noto Sans Bengali", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
@@ -237,11 +238,13 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
   align-items: center;
   gap: 11px;
   color: var(--rose-deep);
-  font-family: var(--font-serif);
-  font-size: 1.42rem;
-  font-weight: 650;
+  font-family: var(--font-brand);
+  font-size: 1.76rem;
+  font-weight: 700;
+  line-height: 1;
+  -webkit-font-smoothing: antialiased;
   text-decoration: none;
-  letter-spacing: -.02em;
+  letter-spacing: .01em;
   padding: 6px 16px 6px 10px;
   margin-left: -10px;
   border-radius: 999px;
@@ -2022,7 +2025,7 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
   gap: clamp(28px, 4.2vw, 56px);
   align-items: start;
 }
-.site-footer .brand { font-size: 1.75rem; }
+.site-footer .brand { font-size: 2.15rem; }
 .site-footer .brand-logo { width: 38px; height: 38px; }
 .footer-brand-block .brand { margin-bottom: 14px; }
 .footer-statement {
@@ -3947,7 +3950,7 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
   .home-section-lead, .home-rubric-intro p:last-child, .home-discovery-heading p:not(.eyebrow), .home-progress-copy p:not(.eyebrow), .page-intro > p:last-child, .heading-copy, .about-lead { font-size: .9rem; line-height: 1.6; }
   .home-method-summary { width: 100%; padding: 10px 14px; }
   .site-footer-inner { width: calc(100% - 28px); padding: 22px 18px; border-radius: 18px; }
-  .site-footer .brand { font-size: 1.45rem; }
+  .site-footer .brand { font-size: 1.72rem; }
   .site-footer .brand-logo { width: 32px; height: 32px; }
   .footer-statement { font-size: 1.02rem; }
   .footer-developer-name { font-size: 1.15rem; }
