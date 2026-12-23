@@ -1,16 +1,31 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import defaultProfileAvatar from '../assets/default-profile-avatar.svg'
 import { useAuth } from '../auth/useAuth'
-import { ScoreBar } from '../components/ScoreBar'
+import {
+  CompassTargetIcon,
+  MicIcon,
+  SparkleBadgeIcon,
+  TrendUpIcon,
+} from '../components/EditorialIcons'
 import { ExerciseHistory } from '../components/ExerciseHistory'
+import { ScoreBar } from '../components/ScoreBar'
+import { SkillRadar } from '../components/SkillRadar'
 import { api, resolveMediaUrl } from '../lib/api'
 import { optimizeProfilePicture } from '../lib/image'
-import { BENGALI_CODE, hasBengaliPractice } from '../lib/practice'
-import type { Language, Statistics } from '../types/api'
+import { BENGALI_CODE, hasBengaliPractice, practiceExercisesPath } from '../lib/practice'
+import type { CefrLevel, Language, Statistics } from '../types/api'
+
+const CEFR_LABELS: Record<CefrLevel, string> = {
+  A1: 'Beginner',
+  A2: 'Elementary',
+  B1: 'Intermediate',
+  B2: 'Upper Int.',
+  C1: 'Advanced',
+  C2: 'Mastery',
+}
 
 export function ProfilePage() {
-  const { search } = useLocation()
   const {
     accessToken,
     user,
@@ -55,6 +70,7 @@ export function ProfilePage() {
   }, [accessToken, selectedTargetCode])
 
   const selectedLanguage = languages.find((language) => language.code === selectedTargetCode)
+  const selectedLanguageName = selectedLanguage?.name ?? user?.target_language.name ?? selectedTargetCode.toUpperCase()
   const profilePictureUrl = user?.profile_picture_url
     ? resolveMediaUrl(user.profile_picture_url)
     : defaultProfileAvatar
@@ -69,16 +85,25 @@ export function ProfilePage() {
         0,
       ) / 60
     : 0
-  const metricScores = statistics
-    ? Object.values(statistics.dimension_averages).filter(
-        (score): score is number => score !== null,
-      )
+  const metricEntries = statistics
+    ? ([
+        ['Accuracy', statistics.dimension_averages.accuracy],
+        ['Grammar', statistics.dimension_averages.grammar],
+        ['Naturalness', statistics.dimension_averages.naturalness],
+        ['Fluency', statistics.dimension_averages.fluency],
+      ] as [string, number | null][]).filter((entry): entry is [string, number] => entry[1] !== null)
     : []
-  const averageMetricScore = metricScores.length > 0
-    ? metricScores.reduce((total, score) => total + score, 0) / metricScores.length
+  const sortedMetrics = [...metricEntries].sort((a, b) => b[1] - a[1])
+  const strongestMetric = sortedMetrics[0] ?? null
+  const focusMetric = sortedMetrics.length > 1 ? sortedMetrics[sortedMetrics.length - 1] : null
+  const averageMetricScore = metricEntries.length > 0
+    ? metricEntries.reduce((total, [, score]) => total + score, 0) / metricEntries.length
     : null
   const completionRate = statistics && totalExercises > 0
     ? Math.round((statistics.exercises_completed / totalExercises) * 100)
+    : 0
+  const activeLevelsCount = statistics
+    ? statistics.level_scores.filter((level) => level.exercises_completed > 0).length
     : 0
 
   async function selectLanguage(code: string) {
@@ -143,7 +168,11 @@ export function ProfilePage() {
         <div>
           <p className="eyebrow">Performance overview</p>
           <h1>Learning Dashboard</h1>
-          <p>Review your speaking progress and see where to focus your next practice session.</p>
+          <p>
+            {selectedTargetCode
+              ? `Review your ${selectedLanguageName} speaking progress and see where to focus your next practice session.`
+              : 'Review your speaking progress and see where to focus your next practice session.'}
+          </p>
         </div>
         <label className="dashboard-language-control">
           <span>Practice language</span>
@@ -169,7 +198,7 @@ export function ProfilePage() {
               <div>
                 <span className="account-status">Active learner</span>
                 <h3 className="profile-name">{user?.name ?? 'User Profile'}</h3>
-                <p>Personal account</p>
+                <p>{user?.username ? `@${user.username}` : 'Personal account'}</p>
               </div>
             </div>
             <div className="profile-photo-control">
@@ -220,19 +249,23 @@ export function ProfilePage() {
               <div className="info-item">
                 <dt>Practice language</dt>
                 <dd>
-                  {selectedTargetCode ? user?.target_language.name : 'Choose a language above'}
+                  {selectedTargetCode ? (
+                    <span className="sidebar-language-chip">বাংলা → {user?.target_language.name}</span>
+                  ) : (
+                    'Choose a language above'
+                  )}
                 </dd>
               </div>
             </dl>
             {selectedTargetCode && (
-              <Link className="profile-practice-link" to={`/practice${search}`}>
+              <Link className="profile-practice-link" to={practiceExercisesPath(selectedTargetCode)}>
                 Continue practising <span aria-hidden="true">→</span>
               </Link>
             )}
           </div>
         </aside>
 
-        <main className="profile-main">
+        <div className="profile-main">
           {error && <p className="status-message error">{error}</p>}
           {statisticsError && <p className="status-message error">{statisticsError}</p>}
           {!selectedTargetCode && <p className="status-message">Choose a language to start practising with Bangla prompts.</p>}
@@ -242,24 +275,58 @@ export function ProfilePage() {
             <>
               <section className="dashboard-summary" aria-label="Practice summary">
                 <article className="summary-card summary-card-primary">
-                  <span>Exercises completed</span>
-                  <div><strong>{statistics.exercises_completed}</strong><small>of {totalExercises}</small></div>
-                </article>
-                <article className="summary-card">
-                  <span>Course completion</span>
-                  <div><strong>{completionRate}%</strong><small>available practice</small></div>
-                </article>
-                <article className="summary-card">
-                  <span>Average metric score</span>
+                  <div className="summary-card-top">
+                    <span>Exercises completed</span>
+                    <span className="summary-card-icon" aria-hidden="true"><MicIcon width={16} height={16} /></span>
+                  </div>
                   <div>
-                    <strong>{averageMetricScore === null ? '—' : `${averageMetricScore.toFixed(1)}%`}</strong>
-                    <small>across speaking skills</small>
+                    <strong>{statistics.exercises_completed}</strong>
+                    <small>of {totalExercises} total prompts</small>
                   </div>
                 </article>
                 <article className="summary-card">
-                  <span>Predicted competency</span>
+                  <div className="summary-card-top">
+                    <span>Course completion</span>
+                    <span className="summary-card-icon" aria-hidden="true"><TrendUpIcon width={16} height={16} /></span>
+                  </div>
+                  <div>
+                    <strong>{completionRate}%</strong>
+                    <div className="summary-mini-track" aria-hidden="true">
+                      <span className="summary-mini-fill" style={{ width: `${completionRate}%` }} />
+                    </div>
+                    <small>{statistics.exercises_completed} of {totalExercises} done</small>
+                  </div>
+                </article>
+                <article className="summary-card">
+                  <div className="summary-card-top">
+                    <span>Average metric score</span>
+                    <span className="summary-card-icon" aria-hidden="true"><SparkleBadgeIcon width={16} height={16} /></span>
+                  </div>
+                  <div>
+                    <strong>{averageMetricScore === null ? '—' : `${averageMetricScore.toFixed(1)}%`}</strong>
+                    <small>
+                      {strongestMetric
+                        ? `Top: ${strongestMetric[0]} (${strongestMetric[1].toFixed(1)}%)`
+                        : 'across speaking skills'}
+                    </small>
+                  </div>
+                </article>
+                <article className="summary-card">
+                  <div className="summary-card-top">
+                    <span>Predicted competency</span>
+                    <span className="summary-card-icon" aria-hidden="true"><CompassTargetIcon width={16} height={16} /></span>
+                  </div>
                   <div>
                     <strong>{predictedCompetencyScore.toFixed(1)}<small>/10</small></strong>
+                    <div className="competency-level-pips" aria-hidden="true">
+                      {statistics.level_scores.map((level) => (
+                        <span
+                          key={level.level}
+                          className={`competency-pip level-${level.level.toLowerCase()}${level.exercises_completed > 0 ? ' active' : ''}`}
+                          title={`${level.level}: ${level.exercises_completed}/${level.exercises_available}`}
+                        />
+                      ))}
+                    </div>
                     <small>equal weight across A1–C2</small>
                   </div>
                 </article>
@@ -271,7 +338,7 @@ export function ProfilePage() {
                     <p className="eyebrow">Spoken practice</p>
                     <h2 id="speaking-performance-title">Speaking Performance</h2>
                   </div>
-                  <span className="language-pill">{selectedLanguage?.name ?? selectedTargetCode.toUpperCase()}</span>
+                  <span className="language-pill">{selectedLanguageName}</span>
                 </div>
 
                 <div className="dashboard-grid">
@@ -285,15 +352,25 @@ export function ProfilePage() {
                     </div>
                     <div className="bar-chart">
                       {statistics.level_scores.map((level) => (
-                        <ScoreBar
+                        <Link
                           key={level.level}
-                          label={level.level}
-                          score={level.current_score}
-                          detail={`${level.exercises_completed} of ${level.exercises_available} completed`}
-                          level={level.level}
-                        />
+                          className="level-bar-link"
+                          to={`${practiceExercisesPath(selectedTargetCode)}?${new URLSearchParams({ level: level.level })}`}
+                        >
+                          <ScoreBar
+                            label={level.level}
+                            tag={CEFR_LABELS[level.level]}
+                            score={level.current_score}
+                            detail={`${level.exercises_completed} of ${level.exercises_available} completed`}
+                            level={level.level}
+                          />
+                        </Link>
                       ))}
                     </div>
+                    <footer className="chart-card-footer">
+                      <span>{activeLevelsCount} of {statistics.level_scores.length} CEFR tiers started</span>
+                      <span className="chart-footer-hint">Click any level to practise →</span>
+                    </footer>
                   </article>
 
                   <article className="chart-card dimension-chart-card">
@@ -304,19 +381,32 @@ export function ProfilePage() {
                       </div>
                       <span className="chart-caption">All levels</span>
                     </div>
-                    <div className="bar-chart">
+                    <SkillRadar averages={statistics.dimension_averages} />
+                    <div className="bar-chart dimension-bar-chart">
                       <ScoreBar label="Accuracy" score={statistics.dimension_averages.accuracy} />
                       <ScoreBar label="Grammar" score={statistics.dimension_averages.grammar} tone="gold" />
                       <ScoreBar label="Naturalness" score={statistics.dimension_averages.naturalness} tone="gold" />
                       <ScoreBar label="Fluency" score={statistics.dimension_averages.fluency} tone="purple" />
                     </div>
+                    <footer className="chart-card-footer">
+                      {strongestMetric ? (
+                        <>
+                          <span>Strongest: <strong>{strongestMetric[0]}</strong></span>
+                          {focusMetric && (
+                            <span>Focus: <strong>{focusMetric[0]}</strong></span>
+                          )}
+                        </>
+                      ) : (
+                        <span>Complete an exercise to unlock speaking metrics</span>
+                      )}
+                    </footer>
                   </article>
                 </div>
               </section>
             </>
           )}
           <ExerciseHistory key={user?.user_id} />
-        </main>
+        </div>
       </div>
     </section>
   )

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { api } from '../lib/api'
+import { practiceEntryPath } from '../lib/practice'
 import type { ExerciseHistoryResponse } from '../types/api'
 
 const pageSize = 10
@@ -28,6 +29,12 @@ function formatRelativeTime(timestamp: number, now: number) {
   return 'Just now'
 }
 
+function scoreTierClass(score: number) {
+  if (score >= 85) return 'history-score high'
+  if (score >= 65) return 'history-score mid'
+  return 'history-score'
+}
+
 function CompletionTime({ completedAt, now }: { completedAt: string | null; now: number }) {
   const timestamp = completedAt ? Date.parse(completedAt) : NaN
   if (!Number.isFinite(timestamp)) {
@@ -44,7 +51,7 @@ function CompletionTime({ completedAt, now }: { completedAt: string | null; now:
 }
 
 export function ExerciseHistory() {
-  const { accessToken } = useAuth()
+  const { accessToken, user } = useAuth()
   const [now, setNow] = useState(() => Date.now())
   const [page, setPage] = useState(0)
   const [retry, setRetry] = useState(0)
@@ -94,7 +101,10 @@ export function ExerciseHistory() {
           <p className="chart-kicker">Your completed exercises</p>
           <h3 id="exercise-history-title">Practice history</h3>
         </div>
-        <span className="chart-caption">Newest first</span>
+        <div className="history-heading-pills">
+          {data && <span className="chart-caption history-count-pill">{data.total} total</span>}
+          <span className="chart-caption">Newest first</span>
+        </div>
       </div>
       <p className="form-hint history-intro">Your latest valid result for each exercise, across all languages.</p>
 
@@ -107,7 +117,12 @@ export function ExerciseHistory() {
           </div>
         )}
         {data && data.total === 0 && (
-          <p className="status-message">No completed exercises yet. Finish an exercise to see your result here.</p>
+          <div className="history-empty-box">
+            <p className="status-message">No completed exercises yet. Finish an exercise to see your result here.</p>
+            <Link className="button secondary history-empty-cta" to={practiceEntryPath(user)}>
+              Browse exercises <span aria-hidden="true">→</span>
+            </Link>
+          </div>
         )}
         {data && data.items.length > 0 && (
           <>
@@ -121,10 +136,13 @@ export function ExerciseHistory() {
                     <span className={`level-badge level-${item.level.toLowerCase()}`}>{item.level}</span>
                     <span className="history-details">
                       <strong className="history-title" lang={item.source_language_code}>#{item.exercise_id} · {item.title}</strong>
-                      <span className="history-direction">{item.source_language_name} → {item.target_language_name}</span>
-                      <CompletionTime completedAt={item.completed_at} now={now} />
+                      <span className="history-meta-line">
+                        <span className="history-direction">{item.source_language_name} → {item.target_language_name}</span>
+                        <span aria-hidden="true">·</span>
+                        <CompletionTime completedAt={item.completed_at} now={now} />
+                      </span>
                     </span>
-                    <span className="history-score">{item.overall_score.toFixed(1)}<small>/100</small></span>
+                    <span className={scoreTierClass(item.overall_score)}>{item.overall_score.toFixed(1)}<small>/100</small></span>
                     <span className="history-view">View result <span aria-hidden="true">→</span></span>
                   </Link>
                 </li>
