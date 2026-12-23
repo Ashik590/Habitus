@@ -6,9 +6,46 @@ import type { ExerciseHistoryResponse } from '../types/api'
 
 const pageSize = 10
 const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+const relativeTimeFormatter = new Intl.RelativeTimeFormat('en', { numeric: 'always' })
+const relativeTimeUnits: [Intl.RelativeTimeFormatUnit, number][] = [
+  ['year', 365 * 24 * 60 * 60],
+  ['month', 30 * 24 * 60 * 60],
+  ['week', 7 * 24 * 60 * 60],
+  ['day', 24 * 60 * 60],
+  ['hour', 60 * 60],
+  ['minute', 60],
+]
+
+function formatRelativeTime(timestamp: number, now: number) {
+  const elapsedSeconds = Math.max(0, Math.floor((now - timestamp) / 1000))
+
+  for (const [unit, seconds] of relativeTimeUnits) {
+    if (elapsedSeconds >= seconds) {
+      return relativeTimeFormatter.format(-Math.floor(elapsedSeconds / seconds), unit)
+    }
+  }
+
+  return 'Just now'
+}
+
+function CompletionTime({ completedAt, now }: { completedAt: string | null; now: number }) {
+  const timestamp = completedAt ? Date.parse(completedAt) : NaN
+  if (!Number.isFinite(timestamp)) {
+    return <span className="history-date-unknown">Completion date unavailable</span>
+  }
+
+  const absoluteTime = dateFormatter.format(new Date(timestamp))
+
+  return (
+    <time dateTime={completedAt ?? undefined} title={absoluteTime}>
+      {formatRelativeTime(timestamp, now)} · {absoluteTime}
+    </time>
+  )
+}
 
 export function ExerciseHistory() {
   const { accessToken } = useAuth()
+  const [now, setNow] = useState(() => Date.now())
   const [page, setPage] = useState(0)
   const [retry, setRetry] = useState(0)
   const [load, setLoad] = useState<{
@@ -17,6 +54,11 @@ export function ExerciseHistory() {
     error: string
   }>({ key: '', data: null, error: '' })
   const requestKey = `${page}:${retry}`
+
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(interval)
+  }, [])
 
   useEffect(() => {
     if (!accessToken) return
@@ -80,9 +122,7 @@ export function ExerciseHistory() {
                     <span className="history-details">
                       <strong className="history-title" lang={item.source_language_code}>#{item.exercise_id} · {item.title}</strong>
                       <span className="history-direction">{item.source_language_name} → {item.target_language_name}</span>
-                      {item.completed_at
-                        ? <time dateTime={item.completed_at}>{dateFormatter.format(new Date(item.completed_at))}</time>
-                        : <span className="history-date-unknown">Completion date unavailable</span>}
+                      <CompletionTime completedAt={item.completed_at} now={now} />
                     </span>
                     <span className="history-score">{item.overall_score.toFixed(1)}<small>/100</small></span>
                     <span className="history-view">View result <span aria-hidden="true">→</span></span>
