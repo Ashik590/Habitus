@@ -5,6 +5,8 @@ import footerFlowers from '../assets/white-cosmos-balanced.png'
 import { useAuth } from '../auth/useAuth'
 import { resolveMediaUrl } from '../lib/api'
 import { practiceEntryPath } from '../lib/practice'
+import { useTheme } from '../lib/theme'
+import { MoonIcon, SunIcon } from './EditorialIcons'
 
 function HabitusLogo() {
   return (
@@ -21,6 +23,7 @@ function HabitusLogo() {
 
 export function Layout() {
   const { user, logout, isInitializing } = useAuth()
+  const { theme, toggleTheme } = useTheme()
   const { pathname, key } = useLocation()
   const navigationType = useNavigationType()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -168,73 +171,89 @@ export function Layout() {
             <span>Habitus</span>
           </span>
         </NavLink>
-        <button
-          className="mobile-menu-toggle"
-          type="button"
-          ref={menuButtonRef}
-          aria-expanded={mobileMenuOpen}
-          aria-controls="primary-navigation"
-          onClick={() => setMobileMenuOpen((open) => !open)}
-        >
-          <span className="mobile-menu-icon" aria-hidden="true"><span /><span /><span /></span>
-          {mobileMenuOpen ? 'Close' : 'Menu'}
-        </button>
-        <div
-          className={`mobile-nav-panel${mobileMenuOpen ? ' is-open' : ''}`}
-          inert={isMobileView && !mobileMenuOpen}
-          aria-hidden={isMobileView && !mobileMenuOpen ? true : undefined}
-        >
-          <div className="mobile-nav-content">
-            <nav
-              id="primary-navigation"
-              className="site-nav"
-              aria-label="Main navigation"
-              onClick={(event) => {
-                if (event.target instanceof Element && event.target.closest('a, button')) {
-                  setMobileMenuOpen(false)
-                }
-              }}
+        <div className="site-header-right">
+          <div
+            className={`mobile-nav-panel${mobileMenuOpen ? ' is-open' : ''}`}
+            inert={isMobileView && !mobileMenuOpen}
+            aria-hidden={isMobileView && !mobileMenuOpen ? true : undefined}
+          >
+            <div className="mobile-nav-content">
+              <nav
+                id="primary-navigation"
+                className="site-nav"
+                aria-label="Main navigation"
+                onClick={(event) => {
+                  if (event.target instanceof Element && event.target.closest('a, button')) {
+                    setMobileMenuOpen(false)
+                  }
+                }}
+              >
+                <div className="nav-primary-rail">
+                  <NavLink className="nav-item" to="/" end>Home</NavLink>
+                  <NavLink className="nav-item" to={practicePath}>Practice</NavLink>
+                  <NavLink className="nav-item" to="/topics" state={currentPractice?.params}>Topics</NavLink>
+                  <NavLink className="nav-item" to="/about">About</NavLink>
+                  <NavLink className="nav-item" to="/feedback">Feedback</NavLink>
+                </div>
+                <span className="nav-divider" aria-hidden="true" />
+                {isInitializing ? null : user ? (
+                  <div className="nav-account-group">
+                    <NavLink className="nav-item nav-dashboard-link" to="/profile">
+                      <span className="nav-user-chip" aria-hidden="true">
+                        <img
+                          src={user.profile_picture_url ? resolveMediaUrl(user.profile_picture_url) : defaultProfileAvatar}
+                          width={22}
+                          height={22}
+                          decoding="async"
+                          fetchPriority="low"
+                          alt=""
+                        />
+                      </span>
+                      <span>Dashboard</span>
+                    </NavLink>
+                    <button
+                      ref={logoutTriggerRef}
+                      className="nav-item nav-logout-btn"
+                      type="button"
+                      aria-haspopup="dialog"
+                      onClick={() => setLogoutConfirmOpen(true)}
+                    >
+                      Log out
+                    </button>
+                  </div>
+                ) : (
+                  <div className="nav-account-group">
+                    <NavLink className="nav-item" to="/login">Log in</NavLink>
+                    <NavLink className="button small nav-cta-btn button-sheen" to="/register">Create account</NavLink>
+                  </div>
+                )}
+              </nav>
+            </div>
+          </div>
+          <div className="site-header-tools">
+            <button
+              className="theme-toggle-btn"
+              type="button"
+              aria-pressed={theme === 'dark'}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to night mode'}
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to night mode'}
+              onClick={toggleTheme}
             >
-              <div className="nav-primary-rail">
-                <NavLink className="nav-item" to="/" end>Home</NavLink>
-                <NavLink className="nav-item" to={practicePath}>Practice</NavLink>
-                <NavLink className="nav-item" to="/topics" state={currentPractice?.params}>Topics</NavLink>
-                <NavLink className="nav-item" to="/about">About</NavLink>
-                <NavLink className="nav-item" to="/feedback">Feedback</NavLink>
-              </div>
-              <span className="nav-divider" aria-hidden="true" />
-              {isInitializing ? null : user ? (
-                <div className="nav-account-group">
-                  <NavLink className="nav-item nav-dashboard-link" to="/profile">
-                    <span className="nav-user-chip" aria-hidden="true">
-                      <img
-                        src={user.profile_picture_url ? resolveMediaUrl(user.profile_picture_url) : defaultProfileAvatar}
-                        width={22}
-                        height={22}
-                        decoding="async"
-                        fetchPriority="low"
-                        alt=""
-                      />
-                    </span>
-                    <span>Dashboard</span>
-                  </NavLink>
-                  <button
-                    ref={logoutTriggerRef}
-                    className="nav-item nav-logout-btn"
-                    type="button"
-                    aria-haspopup="dialog"
-                    onClick={() => setLogoutConfirmOpen(true)}
-                  >
-                    Log out
-                  </button>
-                </div>
-              ) : (
-                <div className="nav-account-group">
-                  <NavLink className="nav-item" to="/login">Log in</NavLink>
-                  <NavLink className="button small nav-cta-btn button-sheen" to="/register">Create account</NavLink>
-                </div>
-              )}
-            </nav>
+              <span className="theme-toggle-icon" aria-hidden="true">
+                {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+              </span>
+            </button>
+            <button
+              className="mobile-menu-toggle"
+              type="button"
+              ref={menuButtonRef}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="primary-navigation"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+            >
+              <span className="mobile-menu-icon" aria-hidden="true"><span /><span /><span /></span>
+              {mobileMenuOpen ? 'Close' : 'Menu'}
+            </button>
           </div>
         </div>
         <span className="nav-scroll-progress" aria-hidden="true" />

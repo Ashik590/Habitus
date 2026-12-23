@@ -88,3 +88,23 @@ export function CompassTargetIcon(props: IconProps) {
     </svg>
   )
 }
+
+/** Quiet crescent moon & star icon for activating night mode. */
+export function MoonIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <path d="M20.2 14.4A8.5 8.5 0 0 1 9.6 3.8a8.5 8.5 0 1 0 10.6 10.6Z" />
+      <path d="M17.5 5v2.6M16.2 6.3h2.6" />
+    </svg>
+  )
+}
+
+/** Soft botanical sun icon for returning to daytime mode. */
+export function SunIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <circle cx="12" cy="12" r="4.2" />
+      <path d="M12 2.8v2M12 19.2v2M4.8 4.8l1.5 1.5M17.7 17.7l1.5 1.5M2.8 12h2M19.2 12h2M4.8 19.2l1.5-1.5M17.7 6.3l1.5-1.5" />
+    </svg>
+  )
+}
