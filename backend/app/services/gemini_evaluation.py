@@ -305,7 +305,6 @@ free of issues. Return only schema JSON.
         **scores.model_dump(),
     )
 
-
 async def _evaluate_audio(
     exercise: Exercise,
     audio_bytes: bytes,

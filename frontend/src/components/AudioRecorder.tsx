@@ -499,6 +499,11 @@ export function AudioRecorder({
             >
               Practice Again
             </button>
+            {!result.is_valid_response && (
+              <Link className="button secondary" to={`${listPath}/${exerciseId}/study${search}`}>
+                Study Exercise
+              </Link>
+            )}
             {result.saved && (
               <Link className="button secondary" to={`${listPath}/${exerciseId}/result${search}`}>
                 View saved result
