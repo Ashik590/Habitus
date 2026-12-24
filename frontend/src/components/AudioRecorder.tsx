@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { PreferredSolutions } from './PreferredSolutions'
 import { ResultDisclosure } from './ResultDisclosure'
+import { EvaluationReport } from './EvaluationReport'
 import { api, ApiError } from '../lib/api'
 import { readExerciseFilters } from '../lib/practice'
 import type { EvaluationResponse } from '../types/api'
@@ -513,6 +514,9 @@ export function AudioRecorder({
               All Exercises
             </Link>
           </div>
+          {accessToken && (
+            <EvaluationReport evaluation={result} exercisePrompt={sourceText} accessToken={accessToken} />
+          )}
           {nextExerciseStatus === 'empty' && (
             <p className="status-message" role="status">
               {level || topics.length > 0

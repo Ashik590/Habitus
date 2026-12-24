@@ -147,3 +147,11 @@ export interface FeedbackReceipt {
   feedback_id: string
 }
 
+export interface EvaluationReportSubmission extends Pick<EvaluationResponse,
+  'exercise_id' | 'recognized_translation' | 'is_valid_response' |
+  'accuracy_score' | 'grammar_score' | 'naturalness_score' | 'fluency_score' |
+  'overall_score' | 'feedback'> {
+  exercise_prompt: string
+  message: string
+}
+

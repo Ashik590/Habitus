@@ -1,4 +1,4 @@
-import type { AccessTokenResponse, CefrLevel, EvaluationResponse, Exercise, ExerciseHistoryResponse, ExerciseListResponse, ExerciseStudy, FeedbackReceipt, FeedbackSubmission, Language, RegistrationRequest, SavedEvaluation, Statistics, User } from '../types/api'
+import type { AccessTokenResponse, CefrLevel, EvaluationReportSubmission, EvaluationResponse, Exercise, ExerciseHistoryResponse, ExerciseListResponse, ExerciseStudy, FeedbackReceipt, FeedbackSubmission, Language, RegistrationRequest, SavedEvaluation, Statistics, User } from '../types/api'
 
 // Keep the frontend and API on the same site in development so SameSite cookies work.
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/api/v1'
@@ -104,6 +104,9 @@ function exerciseFilterParams(level: CefrLevel | undefined, topics: readonly str
 export const api = {
   submitFeedback: (feedback: FeedbackSubmission, token: string) => request<FeedbackReceipt>('/feedback', {
     method: 'POST', body: JSON.stringify(feedback),
+  }, token),
+  reportEvaluation: (report: EvaluationReportSubmission, token: string) => request<FeedbackReceipt>('/feedback/evaluation-reports', {
+    method: 'POST', body: JSON.stringify(report),
   }, token),
   getLanguages: () => {
     if (!cachedLanguages) {

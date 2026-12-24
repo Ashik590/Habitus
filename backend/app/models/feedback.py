@@ -11,7 +11,7 @@ class Feedback(Base):
     __tablename__ = "feedback"
     __table_args__ = (
         CheckConstraint("category IN ('suggestion', 'bug', 'evaluation', 'other')", name="ck_feedback_category"),
-        CheckConstraint("char_length(btrim(message)) BETWEEN 10 AND 3000", name="ck_feedback_message_length"),
+        CheckConstraint("char_length(btrim(message)) BETWEEN 10 AND 30000", name="ck_feedback_message_length"),
     )
 
     feedback_id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
