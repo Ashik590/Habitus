@@ -135,6 +135,18 @@ export interface ExerciseHistoryResponse {
   offset: number
 }
 
+export interface PracticeActivity {
+  year: number
+  today: string
+  timezone: string
+  available_years: number[]
+  days: Array<{ activity_date: string; completed_attempts: number }>
+  total_attempts: number
+  active_days: number
+  current_streak: number
+  longest_streak: number
+}
+
 export type FeedbackCategory = 'suggestion' | 'bug' | 'evaluation' | 'other'
 
 export interface FeedbackSubmission {

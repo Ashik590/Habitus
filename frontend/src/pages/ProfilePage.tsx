@@ -9,6 +9,7 @@ import {
   TrendUpIcon,
 } from '../components/EditorialIcons'
 import { ExerciseHistory } from '../components/ExerciseHistory'
+import { ActivityCalendar } from '../components/ActivityCalendar'
 import { ScoreBar } from '../components/ScoreBar'
 import { SkillRadar } from '../components/SkillRadar'
 import { api, resolveMediaUrl } from '../lib/api'
@@ -405,6 +406,7 @@ export function ProfilePage() {
               </section>
             </>
           )}
+          <ActivityCalendar key={`activity-${user?.user_id}`} />
           <ExerciseHistory key={user?.user_id} />
         </div>
       </div>

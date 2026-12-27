@@ -2,7 +2,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
-from sqlalchemy import func, select
+from sqlalchemy import Date, cast, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
@@ -12,6 +12,7 @@ from app.db.session import get_database_session
 from app.api.routes.exercises import enforce_exercise_access, enforce_native_language, resolve_language_pair
 from app.models.exercise import Exercise
 from app.models.user import User
+from app.models.user_daily_activity import ACTIVITY_TIMEZONE, UserDailyActivity
 from app.models.user_exercise import UserExercise
 from app.schemas.evaluation import (
     EvaluationResponse,
@@ -88,7 +89,19 @@ async def save_authenticated_result(
         ],
         set_=result_columns,
     )
-    await session.execute(statement)
+    saved = await session.execute(statement.returning(UserExercise.completed_at))
+    completed_at = saved.scalar_one()
+
+    activity = insert(UserDailyActivity).values(
+        user_id=user.user_id,
+        activity_date=cast(func.timezone(ACTIVITY_TIMEZONE, completed_at), Date),
+        completed_attempts=1,
+    )
+    activity = activity.on_conflict_do_update(
+        index_elements=[UserDailyActivity.user_id, UserDailyActivity.activity_date],
+        set_={"completed_attempts": UserDailyActivity.completed_attempts + 1},
+    )
+    await session.execute(activity)
 
     await session.commit()
 

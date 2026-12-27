@@ -75,8 +75,9 @@ class SavedResultTests(unittest.IsolatedAsyncioTestCase):
             accuracy_score=100, grammar_score=100, naturalness_score=100,
             fluency_score=100, feedback=[], recommended_translations=["I attend school."],
         )
+        self.session.execute.return_value = SimpleNamespace(scalar_one=lambda: self.result.completed_at)
         await save_authenticated_result(self.session, self.user, self.exercise, evaluation, Decimal("100"))
-        statement = self.session.execute.await_args.args[0].compile(dialect=postgresql.dialect())
+        statement = self.session.execute.await_args_list[0].args[0].compile(dialect=postgresql.dialect())
         sql = str(statement)
         self.assertIn("ON CONFLICT (user_id, exercise_id) DO UPDATE SET", sql)
         updates = sql.split("DO UPDATE SET", 1)[1]

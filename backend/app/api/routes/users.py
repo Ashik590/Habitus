@@ -1,10 +1,11 @@
+from datetime import timedelta
 from typing import Annotated
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 import httpx
-from sqlalchemy import func, select
+from sqlalchemy import Date, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -21,7 +22,9 @@ from app.db.session import get_database_session
 from app.models.exercise import Exercise
 from app.models.language import Language
 from app.models.user import User
+from app.models.user_daily_activity import ACTIVITY_TIMEZONE, UserDailyActivity
 from app.models.user_exercise import UserExercise
+from app.schemas.activity import ActivityResponse, DailyActivity
 from app.schemas.exercise import CEFRLevel
 from app.schemas.exercise_history import ExerciseHistoryItem, ExerciseHistoryResponse
 from app.schemas.statistics import DimensionAverages, LevelStatistics, StatisticsResponse
@@ -35,6 +38,53 @@ CEFR_LEVELS: tuple[CEFRLevel, ...] = ("A1", "A2", "B1", "B2", "C1", "C2")
 @router.get("/me", response_model=UserResponse)
 async def get_my_profile(current_user: User = Depends(get_current_user)) -> User:
     return current_user
+
+
+@router.get("/me/activity", response_model=ActivityResponse)
+async def get_my_activity(
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_database_session),
+    year: int | None = Query(default=None, ge=2000, le=9998),
+) -> ActivityResponse:
+    today = await session.scalar(select(cast(func.timezone(ACTIVITY_TIMEZONE, func.clock_timestamp()), Date)))
+    selected_year = today.year if year is None else year
+    if selected_year > today.year:
+        raise HTTPException(status_code=422, detail="Choose the current year or an earlier year.")
+
+    # Only compact daily counters are read. Across-language streaks need the
+    # user's earlier active dates as well as the selected year's calendar.
+    result = await session.execute(
+        select(UserDailyActivity.activity_date, UserDailyActivity.completed_attempts)
+        .where(
+            UserDailyActivity.user_id == current_user.user_id,
+            UserDailyActivity.activity_date <= today,
+        )
+        .order_by(UserDailyActivity.activity_date)
+    )
+    rows = result.all()
+    days = []
+    streak = longest_streak = 0
+    previous_date = None
+    for activity_date, attempts in rows:
+        streak = streak + 1 if previous_date == activity_date - timedelta(days=1) else 1
+        longest_streak = max(longest_streak, streak)
+        previous_date = activity_date
+        if activity_date.year == selected_year:
+            days.append(DailyActivity(activity_date=activity_date, completed_attempts=attempts))
+
+    current_streak = streak if previous_date in (today, today - timedelta(days=1)) else 0
+    first_year = min(selected_year, rows[0][0].year if rows else today.year)
+    return ActivityResponse(
+        year=selected_year,
+        today=today,
+        timezone=ACTIVITY_TIMEZONE,
+        available_years=list(range(today.year, first_year - 1, -1)),
+        days=days,
+        total_attempts=sum(day.completed_attempts for day in days),
+        active_days=len(days),
+        current_streak=current_streak,
+        longest_streak=longest_streak,
+    )
 
 
 @router.get("/me/exercise-history", response_model=ExerciseHistoryResponse)
