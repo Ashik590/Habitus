@@ -8,43 +8,8 @@
   margin-bottom: 20px;
 }
 
-.activity-year-pills {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface-subtle);
-}
-
-.activity-year-pill {
-  min-height: 30px;
-  padding: 4px 11px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: .74rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color .18s ease, color .18s ease, box-shadow .18s ease;
-}
-
-.activity-year-pill:hover {
-  color: var(--ink);
-  background: var(--surface);
-}
-
-.activity-year-pill.active {
-  color: var(--rose-deep);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-}
-
 .activity-year-control {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
   color: var(--muted);
@@ -53,14 +18,26 @@
 }
 
 .activity-year-control select {
-  padding: 7px 11px;
-  border: 1px solid var(--line);
+  padding: 7px 12px;
+  border: 1px solid var(--rose-border);
   border-radius: 9px;
   color: var(--ink);
   background: var(--surface-subtle);
   font-family: var(--font-mono);
   font-size: .78rem;
   font-weight: 700;
+  cursor: pointer;
+  transition: border-color .16s ease, background-color .16s ease;
+}
+
+.activity-year-control select:hover {
+  border-color: var(--rose);
+  background: var(--surface);
+}
+
+.activity-year-control select:focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: 2px;
 }
 
 .activity-stats-grid {
@@ -373,7 +350,7 @@ button.activity-day:disabled {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .activity-year-pill,
+  .activity-year-control select,
   .activity-day {
     transition: none;
   }

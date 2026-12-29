@@ -192,34 +192,18 @@ export function ActivityCalendar() {
           <h3 id={headingId}>Practice activity</h3>
         </div>
         {data && (
-          data.available_years.length <= 4 ? (
-            <div className="activity-year-pills" role="group" aria-label="Activity year">
+          <label className="activity-year-control" htmlFor={yearId}>
+            <span>Year</span>
+            <select
+              id={yearId}
+              value={data.year}
+              onChange={(event) => selectYear(Number(event.target.value))}
+            >
               {data.available_years.map((availableYear) => (
-                <button
-                  key={availableYear}
-                  type="button"
-                  className={availableYear === data.year ? 'activity-year-pill active' : 'activity-year-pill'}
-                  aria-pressed={availableYear === data.year}
-                  onClick={() => selectYear(availableYear)}
-                >
-                  {availableYear}
-                </button>
+                <option key={availableYear} value={availableYear}>{availableYear}</option>
               ))}
-            </div>
-          ) : (
-            <label className="activity-year-control" htmlFor={yearId}>
-              <span>Year</span>
-              <select
-                id={yearId}
-                value={data.year}
-                onChange={(event) => selectYear(Number(event.target.value))}
-              >
-                {data.available_years.map((availableYear) => (
-                  <option key={availableYear} value={availableYear}>{availableYear}</option>
-                ))}
-              </select>
-            </label>
-          )
+            </select>
+          </label>
         )}
       </div>
 
