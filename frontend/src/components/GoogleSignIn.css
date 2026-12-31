@@ -1,0 +1,15 @@
+.google-sign-in { margin-top: 24px; }
+.google-sign-in-divider { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; color: var(--muted); font-size: .73rem; }
+.google-sign-in-divider::before, .google-sign-in-divider::after { content: ''; height: 1px; flex: 1; background: var(--line); }
+.google-sign-in-button { display: flex; justify-content: center; min-height: 44px; }
+.google-account-setup { display: grid; gap: 14px; padding: 20px; border: 1px solid var(--rose-border); border-radius: 14px; background: var(--surface-subtle); }
+.google-account-setup h2 { margin: 0; font-size: 1.3rem; }
+.google-account-email { overflow-wrap: anywhere; }
+.google-secondary-action { display: block; margin: 12px auto 0; padding: 6px 0; border: 0; background: transparent; color: var(--rose-deep); font: inherit; font-size: .76rem; cursor: pointer; }
+.google-secondary-action:hover { text-decoration: underline; text-underline-offset: 3px; }
+.google-secondary-action:focus-visible { outline: 2px solid var(--rose); outline-offset: 3px; }
+.google-secondary-action:disabled { cursor: default; opacity: .65; }
+
+@media (max-width: 480px) {
+  .google-account-setup { padding: 16px; }
+}

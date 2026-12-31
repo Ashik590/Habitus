@@ -20,7 +20,6 @@ export interface User {
 export interface RegistrationRequest {
   name: string
   username: string
-  email?: string | null
   password: string
   native_language_code: string
   target_language_code: string
@@ -29,6 +28,25 @@ export interface RegistrationRequest {
 export interface AccessTokenResponse {
   access_token: string
   token_type: string
+}
+
+export interface GoogleLoginRequest {
+  credential: string
+  registration?: { name: string; username: string }
+}
+
+export interface GoogleSetupResponse {
+  status: 'signup_required'
+  name: string
+  email: string
+}
+
+export type GoogleAuthResponse = (AccessTokenResponse & { status: 'authenticated' }) | GoogleSetupResponse
+export type GoogleLoginResult = { status: 'authenticated'; user: User } | GoogleSetupResponse
+
+export interface GoogleSignInConfig {
+  client_id: string | null
+  nonce: string | null
 }
 
 export interface ExerciseSummary {

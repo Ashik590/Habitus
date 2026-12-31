@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { Link } from 'react-router-dom'
 import readIllustration from '../assets/practice-step-read.webp'
 import recordIllustration from '../assets/practice-step-record.webp'
@@ -259,8 +259,7 @@ function prefersReducedMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-function useScrollReveal<T extends HTMLElement>() {
-  const ref = useRef<T | null>(null)
+function useScrollReveal<T extends HTMLElement>(ref: RefObject<T | null>) {
   const [isVisible, setIsVisible] = useState(
     () => typeof IntersectionObserver === 'undefined' || prefersReducedMotion(),
   )
@@ -281,9 +280,9 @@ function useScrollReveal<T extends HTMLElement>() {
     )
     observer.observe(node)
     return () => observer.disconnect()
-  }, [isVisible])
+  }, [ref, isVisible])
 
-  return { ref, isVisible }
+  return isVisible
 }
 
 export function HomePage() {
@@ -295,12 +294,19 @@ export function HomePage() {
   const [isDemoPaused, setIsDemoPaused] = useState(false)
   const [activeDimensionId, setActiveDimensionId] = useState<string>(evaluationDimensions[0].id)
 
-  const methodReveal = useScrollReveal<HTMLElement>()
-  const languagesReveal = useScrollReveal<HTMLElement>()
-  const rubricReveal = useScrollReveal<HTMLElement>()
-  const discoveryReveal = useScrollReveal<HTMLElement>()
-  const progressReveal = useScrollReveal<HTMLElement>()
-  const ctaReveal = useScrollReveal<HTMLElement>()
+  const methodRef = useRef<HTMLElement | null>(null)
+  const languagesRef = useRef<HTMLElement | null>(null)
+  const rubricRef = useRef<HTMLElement | null>(null)
+  const discoveryRef = useRef<HTMLElement | null>(null)
+  const progressRef = useRef<HTMLElement | null>(null)
+  const ctaRef = useRef<HTMLElement | null>(null)
+
+  const isMethodVisible = useScrollReveal(methodRef)
+  const isLanguagesVisible = useScrollReveal(languagesRef)
+  const isRubricVisible = useScrollReveal(rubricRef)
+  const isDiscoveryVisible = useScrollReveal(discoveryRef)
+  const isProgressVisible = useScrollReveal(progressRef)
+  const isCtaVisible = useScrollReveal(ctaRef)
 
   useEffect(() => {
     if (isDemoPaused || prefersReducedMotion()) return
@@ -526,8 +532,8 @@ export function HomePage() {
       </div>
 
       <section
-        ref={methodReveal.ref}
-        className={`home-method home-section home-reveal${methodReveal.isVisible ? ' is-revealed' : ''}`}
+        ref={methodRef}
+        className={`home-method home-section home-reveal${isMethodVisible ? ' is-revealed' : ''}`}
         aria-labelledby="home-method-title"
       >
         <div className="home-method-heading">
@@ -596,8 +602,8 @@ export function HomePage() {
 
       {/* Supported Languages Showcase */}
       <section
-        ref={languagesReveal.ref}
-        className={`home-language-showcase home-section home-reveal${languagesReveal.isVisible ? ' is-revealed' : ''}`}
+        ref={languagesRef}
+        className={`home-language-showcase home-section home-reveal${isLanguagesVisible ? ' is-revealed' : ''}`}
         aria-labelledby="home-tracks-title"
       >
         <div className="home-discovery-heading">
@@ -658,8 +664,8 @@ export function HomePage() {
 
       {/* Four Diagnostic Metrics & A1-C2 Timing Ladder */}
       <section
-        ref={rubricReveal.ref}
-        className={`home-rubric home-section home-reveal${rubricReveal.isVisible ? ' is-revealed' : ''}`}
+        ref={rubricRef}
+        className={`home-rubric home-section home-reveal${isRubricVisible ? ' is-revealed' : ''}`}
         aria-labelledby="home-rubric-title"
       >
         <div className="home-rubric-intro">
@@ -747,8 +753,8 @@ export function HomePage() {
       </section>
 
       <section
-        ref={discoveryReveal.ref}
-        className={`home-discovery home-section home-reveal${discoveryReveal.isVisible ? ' is-revealed' : ''}`}
+        ref={discoveryRef}
+        className={`home-discovery home-section home-reveal${isDiscoveryVisible ? ' is-revealed' : ''}`}
         aria-labelledby="home-topics-title"
       >
         <div className="home-discovery-heading">
@@ -779,8 +785,8 @@ export function HomePage() {
       </section>
 
       <section
-        ref={progressReveal.ref}
-        className={`home-progress home-section home-reveal${progressReveal.isVisible ? ' is-revealed' : ''}`}
+        ref={progressRef}
+        className={`home-progress home-section home-reveal${isProgressVisible ? ' is-revealed' : ''}`}
         aria-labelledby="home-progress-title"
       >
         <span className="progress-ambient-plane" aria-hidden="true"><PaperPlaneIcon /></span>
@@ -864,8 +870,8 @@ export function HomePage() {
       </section>
 
       <section
-        ref={ctaReveal.ref}
-        className={`home-languages home-section home-reveal${ctaReveal.isVisible ? ' is-revealed' : ''}`}
+        ref={ctaRef}
+        className={`home-languages home-section home-reveal${isCtaVisible ? ' is-revealed' : ''}`}
         aria-labelledby="home-languages-title"
       >
         <div className="home-cta-orbital" aria-hidden="true">

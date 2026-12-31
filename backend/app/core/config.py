@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     refresh_cookie_name: str = "habitus_refresh_token"
     refresh_cookie_secure: bool = False
     refresh_cookie_samesite: Literal["lax", "strict", "none"] = "lax"
+    google_client_id: str | None = None
 
     gemini_api_key: str | None = None
     gemini_model_step_1: str = "gemini-3.5-flash-lite"

@@ -57,14 +57,6 @@ async def register_user(
             status_code=status.HTTP_409_CONFLICT,
             detail="This username is already taken.",
         )
-    if registration.email is not None and await session.scalar(
-        select(User.user_id).where(User.email == registration.email)
-    ) is not None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="An account with this email already exists.",
-        )
-
     native_language = await session.scalar(
         select(Language).where(
             Language.code == registration.native_language_code,
@@ -92,7 +84,7 @@ async def register_user(
     user = User(
         name=registration.name,
         username=registration.username,
-        email=registration.email,
+        email=None,
         password_hash=hash_password(registration.password),
         native_language_id=native_language.language_id,
         target_language_id=target_language.language_id,
@@ -105,7 +97,7 @@ async def register_user(
         await session.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="This username or email is already in use.",
+            detail="This username is already in use.",
         ) from exc
 
     await session.refresh(user, ["native_language", "target_language"])
@@ -121,7 +113,7 @@ async def login(
     user = await session.scalar(
         select(User).where(User.username == login_request.username)
     )
-    if user is None or not verify_password(
+    if user is None or user.password_hash is None or not verify_password(
         login_request.password,
         user.password_hash,
     ):

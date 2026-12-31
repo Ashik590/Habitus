@@ -4,18 +4,13 @@ import { useAuth } from '../auth/useAuth'
 import { TimerPulseIcon } from '../components/EditorialIcons'
 import { ExerciseAccessNotice, ExerciseLockIcon } from '../components/ExerciseAccessNotice'
 import { api } from '../lib/api'
-import { BENGALI_CODE, practiceExercisesPath, practiceLevels, readExerciseFilters } from '../lib/practice'
+import { getLanguageName, practiceLanguages } from '../lib/languages'
+import { practiceExercisesPath, practiceLevels, readExerciseFilters } from '../lib/practice'
 import { topics } from '../lib/topics'
-import type { CefrLevel, ExerciseSummary, Language } from '../types/api'
+import type { CefrLevel, ExerciseSummary } from '../types/api'
 
 const levels = ['All', ...practiceLevels] as const
 const topicNameBySlug = new Map<string, string>(topics.map((topic) => [topic.slug, topic.name]))
-
-const languageNames: Record<string, string> = {
-  en: 'English',
-  de: 'German',
-  es: 'Spanish',
-}
 
 const progressOptions = [
   { value: 'all', label: 'All' },
@@ -33,23 +28,8 @@ export function ExercisesPage() {
   const selectedCompletion = user ? completed : undefined
   const [topicsOpen, setTopicsOpen] = useState(false)
   const [topicSearch, setTopicSearch] = useState('')
-  const [practiceLanguages, setPracticeLanguages] = useState<Language[]>([])
   const [savingLanguage, setSavingLanguage] = useState(false)
   const [languageError, setLanguageError] = useState('')
-
-  useEffect(() => {
-    let cancelled = false
-    api.getLanguages()
-      .then((languages) => {
-        if (!cancelled) {
-          setPracticeLanguages(languages.filter((language) => language.code !== BENGALI_CODE))
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setLanguageError('Could not load practice languages.')
-      })
-    return () => { cancelled = true }
-  }, [])
 
   async function changePracticeLanguage(code: string) {
     if (savingLanguage || code === targetCode || !practiceLanguages.some((language) => language.code === code)) return
@@ -97,9 +77,7 @@ export function ExercisesPage() {
     setSearchParams(next, { replace: true })
   }
 
-  const targetLanguageName = practiceLanguages.find((language) => language.code === targetCode)?.name
-    ?? languageNames[targetCode]
-    ?? targetCode.toUpperCase()
+  const targetLanguageName = getLanguageName(targetCode)
   const activeFilterCount = (selectedLevel !== 'All' ? 1 : 0)
     + selectedTopics.length
     + (selectedCompletion !== undefined ? 1 : 0)
@@ -126,7 +104,7 @@ export function ExercisesPage() {
         <div className="exercise-language-settings">
           <label className="dashboard-language-control">
             <span>Practice language</span>
-            <select value={targetCode} onChange={(event) => void changePracticeLanguage(event.target.value)} disabled={savingLanguage || practiceLanguages.length === 0}>
+            <select value={targetCode} onChange={(event) => void changePracticeLanguage(event.target.value)} disabled={savingLanguage}>
               {!practiceLanguages.some((language) => language.code === targetCode) && (
                 <option value={targetCode}>{targetLanguageName}</option>
               )}

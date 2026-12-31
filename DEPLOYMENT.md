@@ -145,12 +145,81 @@ Supply these environment variables when prompted:
 | `SUPABASE_URL` | `https://YOUR_PROJECT.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Backend-only service_role key |
 | `FRONTEND_ORIGIN` | Your Render HTTPS origin, without a trailing slash |
+| `GOOGLE_CLIENT_ID` | Google OAuth Web application client ID; leave empty to hide Google sign-in |
 
 If you do not yet know the service URL, use `https://example.invalid` as the
 initial origin, then replace it with the assigned Render URL and redeploy.
 The built frontend calls the API on the same origin, so it does not depend on
 CORS for its initial load. The blueprint generates the JWT secret and enables
 secure refresh cookies automatically.
+
+### Configure Continue with Google
+
+Use the same **Continue with Google** button for registration and login. New
+learners confirm their full name and choose a Habitus username, then start with
+Bangla → English. Returning Google learners receive the usual Habitus session.
+Manual registration uses a username and password without collecting an email.
+Google signup creates a separate account with an available username and its own
+practice history. Existing manual accounts continue using username/password login.
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/auth/overview)
+   and select your project. Configure Google Auth Platform branding and audience.
+   For an External app in Testing, add the Google accounts you will use as test
+   users; make the audience available to your intended users before launch.
+2. Create an OAuth client with application type **Web application**. Add these
+   **Authorized JavaScript origins** (origins only, without paths):
+   - `http://localhost`
+   - `http://localhost:5173`
+   - `https://habitus-v1ba.onrender.com`
+3. Copy its client ID, ending in `.apps.googleusercontent.com`, into
+   `GOOGLE_CLIENT_ID` in `backend/.env` locally and Render's environment settings.
+   Set `FRONTEND_ORIGIN=http://localhost:5173` locally and
+   `FRONTEND_ORIGIN=https://habitus-v1ba.onrender.com` on Render. Restart the
+   backend after editing environment variables. This popup integration does not
+   need a client secret, a redirect callback route, or a `VITE_` client ID.
+
+Apply the Google authentication migration from the repository root. These
+commands use the database selected by `DATABASE_URL` in `backend/.env` (an
+exported `DATABASE_URL` takes precedence). Confirm it points to the database you
+intend to update before continuing:
+
+```bash
+cd backend
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/alembic current
+.venv/bin/alembic upgrade head
+.venv/bin/alembic current
+.venv/bin/python -m unittest discover -s tests -v
+cd ../
+npm --prefix frontend run build
+npm --prefix frontend run lint
+```
+
+Expected revision after upgrading: **`3adf10b047cd`**. This adds a unique Google
+identity to `users` and allows a null password only when a Google identity is
+present. Existing passwords and practice records are preserved. Downgrading is
+blocked while passwordless accounts exist, to prevent removing their only
+sign-in method. Render's existing startup script applies the migration to its
+own `DATABASE_URL`; deploy the frontend and backend together.
+
+Verify in the browser after configuring the client:
+
+- A new Google user can choose an available username and create an account.
+- That user can log out, return through Google, and reload with their session intact.
+- A Google signup using a manual account's username is rejected as already taken;
+  choosing a different username creates a separate account with its own progress.
+- Ordinary username/password registration and login still work, and manual
+  registration rejects email fields sent directly to the API.
+
+The frontend uses Google's official sign-in button and obtains its public client
+ID and a short-lived nonce from `/api/v1/auth/google/config`. The backend verifies
+Google's token and nonce, identifies Google accounts by Google's stable subject
+ID, and creates Habitus access tokens and refresh cookies. Google credentials
+are not persisted in the browser or database. If sign-in expires during account
+setup, choose the Google account again and retry.
+
+Reference: [Google Identity Services setup](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
+and [server-side ID token verification](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token).
 
 Docker builds the frontend and installs backend dependencies. Gemini transcribes
 the recording and scores fluency in step one. Step two evaluates the transcript

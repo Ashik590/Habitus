@@ -32,19 +32,18 @@ def language(language_id, code, name):
 
 
 class AccountValidationTests(unittest.TestCase):
-    def test_email_can_be_omitted_or_blank(self):
-        self.assertIsNone(UserRegister(**REGISTRATION).email)
-        for email in (None, "", "   "):
-            with self.subTest(email=email):
-                self.assertIsNone(UserRegister(**REGISTRATION, email=email).email)
+    def test_manual_signup_has_no_email_field(self):
+        registration = UserRegister(**REGISTRATION)
+        self.assertNotIn("email", registration.model_dump())
 
-    def test_supplied_email_must_be_valid(self):
-        with self.assertRaises(ValidationError):
-            UserRegister(**REGISTRATION, email="not-an-email")
-        self.assertEqual(
-            UserRegister(**REGISTRATION, email=" ASHIK@EXAMPLE.COM ").email,
-            "ashik@example.com",
-        )
+    def test_manual_signup_rejects_supplied_emails(self):
+        for email in (None, "", "   ", "ashik@example.com", "not-an-email"):
+            with self.subTest(email=email), self.assertRaises(ValidationError) as failure:
+                UserRegister(**REGISTRATION, email=email)
+            self.assertTrue(any(
+                error["loc"] == ("email",) and error["type"] == "extra_forbidden"
+                for error in failure.exception.errors()
+            ))
 
     def test_username_is_case_insensitive_and_rejects_invalid_characters(self):
         registration = UserRegister(**{**REGISTRATION, "username": " Ashik_590 "})
@@ -104,16 +103,6 @@ class AccountRouteTests(unittest.IsolatedAsyncioTestCase):
             await auth.register_user(UserRegister(**REGISTRATION), self.session)
         self.assertEqual(failure.exception.status_code, 409)
         self.assertIn("username", failure.exception.detail)
-        self.session.add.assert_not_called()
-
-    async def test_duplicate_optional_email_is_rejected(self):
-        self.session.scalar.side_effect = [None, uuid4()]
-        with self.assertRaises(HTTPException) as failure:
-            await auth.register_user(
-                UserRegister(**REGISTRATION, email="ashik@example.com"), self.session,
-            )
-        self.assertEqual(failure.exception.status_code, 409)
-        self.assertIn("email", failure.exception.detail)
         self.session.add.assert_not_called()
 
     async def test_unavailable_target_language_is_rejected(self):

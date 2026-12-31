@@ -56,7 +56,7 @@ export function AudioRecorder({
   const recorderRef = useRef<MediaRecorder | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const intervalRef = useRef<number | null>(null)
-  const startedAtRef = useRef<number>(Date.now())
+  const startedAtRef = useRef<number>(0)
   const mountedRef = useRef(false)
   const pendingRecordingRef = useRef<Blob | null>(null)
   const submissionRequestedRef = useRef(false)
@@ -116,7 +116,6 @@ export function AudioRecorder({
   function startSessionTimer() {
     clearTimer()
     startedAtRef.current = Date.now()
-    setRemainingSeconds(timeLimitSeconds)
 
     intervalRef.current = window.setInterval(() => {
       const elapsed = (Date.now() - startedAtRef.current) / 1000
@@ -269,6 +268,7 @@ export function AudioRecorder({
     clearTimer()
     discardRecording()
     pendingRecordingRef.current = null
+    setRemainingSeconds(timeLimitSeconds)
     setCanRetryEvaluation(false)
     setError('')
     setResult(null)

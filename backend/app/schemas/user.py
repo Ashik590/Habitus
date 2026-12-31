@@ -8,9 +8,10 @@ from app.schemas.catalog import LanguagePublic
 
 
 class UserRegister(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(min_length=2, max_length=100)
     username: str = Field(min_length=3, max_length=30)
-    email: EmailStr | None = None
     password: str = Field(min_length=8, max_length=128)
     native_language_code: str = Field(min_length=2, max_length=10)
     target_language_code: str = Field(min_length=2, max_length=10)
@@ -56,13 +57,6 @@ class UserRegister(BaseModel):
                 "or hyphens."
             )
         return normalized_name
-
-    @field_validator("email", mode="before")
-    @classmethod
-    def normalize_email(cls, value: object) -> object:
-        if isinstance(value, str):
-            return value.strip().lower() or None
-        return value
 
     @field_validator("native_language_code", "target_language_code")
     @classmethod

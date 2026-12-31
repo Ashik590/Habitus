@@ -1,4 +1,4 @@
-import type { AccessTokenResponse, CefrLevel, EvaluationReportSubmission, EvaluationResponse, Exercise, ExerciseHistoryResponse, ExerciseListResponse, ExerciseStudy, FeedbackReceipt, FeedbackSubmission, Language, PracticeActivity, RegistrationRequest, SavedEvaluation, Statistics, User } from '../types/api'
+import type { AccessTokenResponse, CefrLevel, EvaluationReportSubmission, EvaluationResponse, Exercise, ExerciseHistoryResponse, ExerciseListResponse, ExerciseStudy, FeedbackReceipt, FeedbackSubmission, GoogleAuthResponse, GoogleLoginRequest, GoogleSignInConfig, PracticeActivity, RegistrationRequest, SavedEvaluation, Statistics, User } from '../types/api'
 
 // Keep the frontend and API on the same site in development so SameSite cookies work.
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/api/v1'
@@ -92,7 +92,7 @@ async function request<T>(
   return response.json() as Promise<T>
 }
 
-let cachedLanguages: Promise<Language[]> | null = null
+let activeGoogleConfig: Promise<GoogleSignInConfig> | null = null
 
 function exerciseFilterParams(level: CefrLevel | undefined, topics: readonly string[]) {
   const params = new URLSearchParams()
@@ -108,20 +108,21 @@ export const api = {
   reportEvaluation: (report: EvaluationReportSubmission, token: string) => request<FeedbackReceipt>('/feedback/evaluation-reports', {
     method: 'POST', body: JSON.stringify(report),
   }, token),
-  getLanguages: () => {
-    if (!cachedLanguages) {
-      cachedLanguages = request<Language[]>('/languages').catch((err) => {
-        cachedLanguages = null
-        throw err
-      })
-    }
-    return cachedLanguages
-  },
   register: (registration: RegistrationRequest) => request<User>('/auth/register', {
     method: 'POST', body: JSON.stringify(registration),
   }),
   login: (username: string, password: string) => request<AccessTokenResponse>('/auth/login', {
     method: 'POST', body: JSON.stringify({ username, password }),
+  }),
+  getGoogleSignInConfig: () => {
+    if (!activeGoogleConfig) {
+      activeGoogleConfig = request<GoogleSignInConfig>('/auth/google/config', { cache: 'no-store' })
+        .finally(() => { activeGoogleConfig = null })
+    }
+    return activeGoogleConfig
+  },
+  loginWithGoogle: (submission: GoogleLoginRequest) => request<GoogleAuthResponse>('/auth/google', {
+    method: 'POST', body: JSON.stringify(submission),
   }),
   refreshToken: () => request<AccessTokenResponse>('/auth/refresh', {
     method: 'POST',

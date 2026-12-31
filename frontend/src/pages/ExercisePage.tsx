@@ -4,14 +4,8 @@ import { useAuth } from '../auth/useAuth'
 import { AudioRecorder } from '../components/AudioRecorder'
 import { ExerciseAccessNotice } from '../components/ExerciseAccessNotice'
 import { api, ApiError } from '../lib/api'
+import { getLanguageName } from '../lib/languages'
 import type { Exercise } from '../types/api'
-
-const languageNames: Record<string, string> = {
-  bn: 'Bengali',
-  en: 'English',
-  de: 'German',
-  es: 'Spanish',
-}
 
 interface ExerciseLoad {
   key: string
@@ -64,7 +58,7 @@ export function ExercisePage() {
   const exercise = load.exercise
   if (!exercise) return <p className="status-message">Loading exercise…</p>
 
-  const targetLanguageName = languageNames[targetCode] ?? targetCode.toUpperCase()
+  const targetLanguageName = getLanguageName(targetCode)
 
   return (
     <section className="practice-card">

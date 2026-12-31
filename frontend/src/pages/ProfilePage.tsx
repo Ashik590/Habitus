@@ -14,8 +14,9 @@ import { ScoreBar } from '../components/ScoreBar'
 import { SkillRadar } from '../components/SkillRadar'
 import { api, resolveMediaUrl } from '../lib/api'
 import { optimizeProfilePicture } from '../lib/image'
+import { practiceLanguages } from '../lib/languages'
 import { BENGALI_CODE, hasBengaliPractice, practiceExercisesPath } from '../lib/practice'
-import type { CefrLevel, Language, Statistics } from '../types/api'
+import type { CefrLevel, Statistics } from '../types/api'
 
 const CEFR_LABELS: Record<CefrLevel, string> = {
   A1: 'Beginner',
@@ -34,7 +35,6 @@ export function ProfilePage() {
     updateProfilePicture,
     removeProfilePicture,
   } = useAuth()
-  const [languages, setLanguages] = useState<Language[]>([])
   const [statistics, setStatistics] = useState<Statistics | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -43,11 +43,6 @@ export function ProfilePage() {
   const [updatingPicture, setUpdatingPicture] = useState(false)
   const [updatingLanguages, setUpdatingLanguages] = useState(false)
 
-  useEffect(() => {
-    api.getLanguages().then(setLanguages).catch(() => undefined)
-  }, [])
-
-  const targetLanguages = languages.filter((language) => language.code !== BENGALI_CODE)
   const selectedTargetCode = user && hasBengaliPractice(user) ? user.target_language.code : ''
 
   useEffect(() => {
@@ -70,7 +65,7 @@ export function ProfilePage() {
     return () => { cancelled = true }
   }, [accessToken, selectedTargetCode])
 
-  const selectedLanguage = languages.find((language) => language.code === selectedTargetCode)
+  const selectedLanguage = practiceLanguages.find((language) => language.code === selectedTargetCode)
   const selectedLanguageName = selectedLanguage?.name ?? user?.target_language.name ?? selectedTargetCode.toUpperCase()
   const profilePictureUrl = user?.profile_picture_url
     ? resolveMediaUrl(user.profile_picture_url)
@@ -177,12 +172,12 @@ export function ProfilePage() {
         </div>
         <label className="dashboard-language-control">
           <span>Practice language</span>
-          <select value={selectedTargetCode} onChange={(event) => void selectLanguage(event.target.value)} disabled={updatingLanguages || targetLanguages.length === 0}>
+          <select value={selectedTargetCode} onChange={(event) => void selectLanguage(event.target.value)} disabled={updatingLanguages}>
             <option value="" disabled>Choose a language</option>
-            {selectedTargetCode && !targetLanguages.some((language) => language.code === selectedTargetCode) && (
+            {selectedTargetCode && !practiceLanguages.some((language) => language.code === selectedTargetCode) && (
               <option value={selectedTargetCode}>{user?.target_language.name}</option>
             )}
-            {targetLanguages.map((language) => (
+            {practiceLanguages.map((language) => (
               <option value={language.code} key={language.code}>{language.name}</option>
             ))}
           </select>

@@ -1,5 +1,5 @@
 import { createContext } from 'react'
-import type { User } from '../types/api'
+import type { GoogleLoginRequest, GoogleLoginResult, User } from '../types/api'
 
 export interface AuthContextValue {
   accessToken: string | null
@@ -7,6 +7,7 @@ export interface AuthContextValue {
   isAuthenticated: boolean
   isInitializing: boolean
   login: (username: string, password: string) => Promise<User>
+  loginWithGoogle: (submission: GoogleLoginRequest) => Promise<GoogleLoginResult>
   logout: () => Promise<void>
   updateTargetLanguage: (languageCode: string) => Promise<void>
   updateProfilePicture: (picture: File) => Promise<void>

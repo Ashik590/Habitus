@@ -7,6 +7,7 @@ interface PasswordFieldProps {
   autoComplete: 'current-password' | 'new-password'
   minLength?: number
   showRequiredMark?: boolean
+  disabled?: boolean
 }
 
 export function PasswordField({
@@ -15,6 +16,7 @@ export function PasswordField({
   autoComplete,
   minLength,
   showRequiredMark = false,
+  disabled = false,
 }: PasswordFieldProps) {
   const id = useId()
   const [visible, setVisible] = useState(false)
@@ -36,10 +38,12 @@ export function PasswordField({
           autoCapitalize="none"
           spellCheck={false}
           required
+          disabled={disabled}
         />
         <button
           className="password-toggle"
           type="button"
+          disabled={disabled}
           aria-controls={id}
           aria-label={visible ? 'Hide password' : 'Show password'}
           onClick={() => setVisible((shown) => !shown)}

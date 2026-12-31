@@ -1,7 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, setRefreshHandler } from '../lib/api'
 import { BENGALI_CODE } from '../lib/practice'
-import type { User } from '../types/api'
+import type { GoogleLoginRequest, GoogleLoginResult, User } from '../types/api'
 import { AuthContext } from './auth-context'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -58,13 +58,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => setRefreshHandler(null)
   }, [])
 
-  async function login(username: string, password: string) {
-    const tokens = await api.login(username, password)
-    const currentUser = await api.getCurrentUser(tokens.access_token)
-    setAccessToken(tokens.access_token)
+  const establishSession = useCallback(async (token: string) => {
+    const currentUser = await api.getCurrentUser(token)
+    setAccessToken(token)
     setUser(currentUser)
     return currentUser
+  }, [])
+
+  async function login(username: string, password: string) {
+    const tokens = await api.login(username, password)
+    return establishSession(tokens.access_token)
   }
+
+  const loginWithGoogle = useCallback(async (submission: GoogleLoginRequest): Promise<GoogleLoginResult> => {
+    const result = await api.loginWithGoogle(submission)
+    if (result.status === 'authenticated') {
+      const user = await establishSession(result.access_token)
+      return { status: 'authenticated', user }
+    }
+    return result
+  }, [establishSession])
 
   async function logout() {
     setAccessToken(null)
@@ -102,6 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated,
       isInitializing,
       login,
+      loginWithGoogle,
       logout,
       updateTargetLanguage,
       updateProfilePicture,

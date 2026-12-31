@@ -17,6 +17,10 @@ class User(Base):
             "native_language_id <> target_language_id",
             name="ck_users_different_languages",
         ),
+        CheckConstraint(
+            "password_hash IS NOT NULL OR google_subject IS NOT NULL",
+            name="ck_users_authentication_method",
+        ),
     )
 
     user_id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
@@ -33,7 +37,8 @@ class User(Base):
         ForeignKey("languages.language_id", ondelete="RESTRICT"),
         index=True,
     )
-    password_hash: Mapped[str] = mapped_column(String(255))
+    password_hash: Mapped[str | None] = mapped_column(String(255))
+    google_subject: Mapped[str | None] = mapped_column(String(255), unique=True, index=True)
     profile_picture_url: Mapped[str | None] = mapped_column(
         String(500),
         nullable=True,

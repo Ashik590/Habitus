@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { PasswordField } from '../components/PasswordField'
-import { BENGALI_CODE, hasBengaliPractice } from '../lib/practice'
+import { GoogleSignIn } from '../components/GoogleSignIn'
+import { loginDestination } from '../lib/practice'
 
 export function LoginPage() {
   const { login } = useAuth()
@@ -20,12 +21,7 @@ export function LoginPage() {
     setError('')
     try {
       const account = await login(username.trim(), password)
-      const from = registration?.from
-      const requestedPair = from?.match(/^\/practice\/([^/]+)\/([^/]+)\/exercises(?:\/\d+(?:\/study|\/result)?)?$/)
-      const destination = requestedPair && (!hasBengaliPractice(account) || requestedPair[1] !== BENGALI_CODE || requestedPair[2] === BENGALI_CODE)
-        ? '/practice'
-        : from?.startsWith('/') && !from.startsWith('//') ? from : '/practice'
-      navigate(destination, { replace: true })
+      navigate(loginDestination(account, registration?.from), { replace: true })
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Login failed.')
     } finally { setSubmitting(false) }
@@ -41,6 +37,7 @@ export function LoginPage() {
         {error && <p className="form-error">{error}</p>}
         <button className="button" type="submit" disabled={submitting}>{submitting ? 'Logging in…' : 'Log in'}</button>
       </form>
+      <GoogleSignIn from={registration?.from} />
       <p>New here? <Link to="/register" state={{ from: registration?.from }}>Create an account</Link>.</p>
     </section>
   )

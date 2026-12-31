@@ -1,14 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import { practiceLanguages } from '../lib/languages'
 import { practiceEntryPath, practiceExercisesPath } from '../lib/practice'
-
-// Keep these codes aligned with the language catalog used by the backend.
-const practiceLanguages = [
-  { code: 'en', name: 'English', flag: '🇬🇧' },
-  { code: 'de', name: 'German', flag: '🇩🇪' },
-  { code: 'es', name: 'Spanish', flag: '🇪🇸' },
-]
 
 export function LanguagesPage() {
   const navigate = useNavigate()

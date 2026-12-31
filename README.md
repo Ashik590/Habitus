@@ -33,10 +33,32 @@ nor browser speech recognition is used.
 
 ## Accounts and practice preferences
 
-Signup requires a full name, unique username, password, native language, and
-target language. Email is optional; supplied addresses must be valid and unique.
+Manual signup requires a full name, unique username, password, native language,
+and target language. Email is not collected or accepted by manual registration.
 Usernames use 3–30 English letters, numbers, or underscores, start with a letter,
-and are stored in lowercase. Login requires a username and password.
+and are stored in lowercase. Password login uses the username.
+
+Frontend language selectors share the static catalog in
+`frontend/src/lib/languages.ts`: English, German, and Spanish, with Bangla fixed
+as the source language. They do not fetch `/languages`. Update this catalog when
+adding or removing supported practice languages; the backend still validates
+language selections against its database.
+
+Google sign-in is available on login and registration when `GOOGLE_CLIENT_ID`
+is configured on the backend. New Google users confirm their full name and
+choose a unique username, with Bangla as the source and English as the initial
+practice language. Returning Google users receive the existing Habitus session
+cookies and access tokens, identified by their Google subject. Google accounts
+store the email supplied by Google. Manual and Google accounts are separate;
+creating a Google account requires an available username and starts its own
+practice history. Existing manual users continue logging in with their username
+and password.
+
+Migration `3adf10b047cd` adds a unique Google subject and permits a null password
+hash for Google accounts. At least one authentication method is required.
+Google credentials are verified on the backend against the configured client ID
+and a short-lived browser nonce. The runtime config endpoint supplies the public
+client ID to the frontend. See the Google setup instructions in `DEPLOYMENT.md`.
 
 Signed-in visitors to `/practice` go directly to exercises for their saved
 language pair. Guests retain the language picker. The dashboard saves target
