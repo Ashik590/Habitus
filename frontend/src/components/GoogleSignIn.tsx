@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { api } from '../lib/api'
@@ -14,12 +14,14 @@ export function GoogleSignIn({ from }: { from?: string }) {
   const navigate = useNavigate()
   const hintId = useId()
   const buttonRef = useRef<HTMLDivElement>(null)
+  const slotRef = useRef<HTMLDivElement>(null)
   const mountedRef = useRef(false)
   const submittingRef = useRef(false)
   const credentialRef = useRef('')
   const [ready, setReady] = useState<{ sdk: GoogleIdentityServices; nonce: string } | null>(null)
   const [enabled, setEnabled] = useState(false)
   const [restart, setRestart] = useState(0)
+  const [buttonWidth, setButtonWidth] = useState(360)
   const [setup, setSetup] = useState<GoogleSetupResponse | null>(null)
   const [name, setName] = useState('')
   const [username, setUsername] = useState('')
@@ -33,6 +35,19 @@ export function GoogleSignIn({ from }: { from?: string }) {
       credentialRef.current = ''
     }
   }, [])
+
+  useLayoutEffect(() => {
+    const slot = slotRef.current
+    if (!slot) return
+    const updateWidth = () => {
+      const next = Math.min(400, Math.max(220, Math.floor(slot.clientWidth || 320)))
+      setButtonWidth((prev) => (Math.abs(next - prev) >= 4 ? next : prev))
+    }
+    updateWidth()
+    const observer = new ResizeObserver(updateWidth)
+    observer.observe(slot)
+    return () => observer.disconnect()
+  }, [enabled])
 
   const submitGoogle = useCallback(async (submission: GoogleLoginRequest) => {
     if (submittingRef.current) return
@@ -95,12 +110,15 @@ export function GoogleSignIn({ from }: { from?: string }) {
     if (!ready || !container) return
     container.replaceChildren()
     ready.sdk.renderButton(container, {
-      type: 'standard', theme: theme === 'dark' ? 'filled_black' : 'outline',
-      size: 'large', text: 'continue_with', shape: 'rectangular',
-      width: Math.min(400, container.clientWidth || 280),
+      type: 'standard',
+      theme: theme === 'dark' ? 'filled_black' : 'outline',
+      size: 'large',
+      text: 'continue_with',
+      shape: 'rectangular',
+      width: buttonWidth,
     })
     return () => { container.replaceChildren() }
-  }, [ready, theme])
+  }, [buttonWidth, ready, theme])
 
   function chooseGoogleAccountAgain() {
     credentialRef.current = ''
@@ -120,24 +138,37 @@ export function GoogleSignIn({ from }: { from?: string }) {
 
   return (
     <div className="google-sign-in" aria-busy={submitting}>
-      <div className="google-sign-in-divider"><span>or continue with Google</span></div>
-      <div hidden={Boolean(setup)} inert={submitting}>
-        {!ready && !error && <p className="form-hint" role="status">Loading Google sign-in…</p>}
-        <div className="google-sign-in-button" ref={buttonRef} />
+      <div className="google-sign-in-divider"><span>or continue with</span></div>
+      <div className="google-sign-in-slot" ref={slotRef} hidden={Boolean(setup)} inert={submitting}>
+        {!ready && !error && <p className="google-loading-pill" role="status">Loading Google sign-in…</p>}
+        <div className="google-sign-in-button" ref={buttonRef} hidden={!ready} />
       </div>
-      {submitting && <p className="form-hint" role="status">Signing you in…</p>}
+      {submitting && <p className="google-status-pill" role="status">Signing you in…</p>}
       {setup && (
         <form className="google-account-setup" onSubmit={finishSetup}>
-          <h2>Finish setting up your account</h2>
-          <p className="form-hint google-account-email">{setup.email}</p>
-          <label>Full name<input value={name} onChange={(event) => setName(event.target.value)} minLength={2} maxLength={100} autoComplete="name" required disabled={submitting} /></label>
-          <label>Username<input value={username} onChange={(event) => setUsername(event.target.value)} minLength={3} maxLength={30} autoComplete="username" autoCapitalize="none" spellCheck={false} required disabled={submitting} aria-describedby={hintId} /></label>
+          <div className="google-setup-header">
+            <p className="eyebrow">Google account</p>
+            <h2>Finish setting up your account</h2>
+            <p className="google-account-email">{setup.email}</p>
+          </div>
+          <label>
+            <span>Full name <span className="required-mark" aria-hidden="true">*</span></span>
+            <input value={name} onChange={(event) => setName(event.target.value)} minLength={2} maxLength={100} autoComplete="name" required disabled={submitting} />
+          </label>
+          <label>
+            <span>Username <span className="required-mark" aria-hidden="true">*</span></span>
+            <input value={username} onChange={(event) => setUsername(event.target.value)} minLength={3} maxLength={30} autoComplete="username" autoCapitalize="none" spellCheck={false} required disabled={submitting} aria-describedby={hintId} />
+          </label>
           <p className="form-hint" id={hintId}>Use 3–30 English letters, numbers, or underscores. Start with a letter. Your practice language starts as English.</p>
-          <button className="button" type="submit" disabled={submitting}>{submitting ? 'Please wait…' : 'Create account'}</button>
+          <button className="button button-sheen google-setup-submit" type="submit" disabled={submitting}>{submitting ? 'Please wait…' : 'Create account'}</button>
         </form>
       )}
       {error && <p className="form-error" role="alert">{error}</p>}
-      {(setup || error) && <button className="google-secondary-action" type="button" disabled={submitting} onClick={chooseGoogleAccountAgain}>Choose your Google account again</button>}
+      {(setup || error) && (
+        <button className="google-secondary-action" type="button" disabled={submitting} onClick={chooseGoogleAccountAgain}>
+          Choose your Google account again
+        </button>
+      )}
     </div>
   )
 }

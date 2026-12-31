@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
-import { PasswordField } from '../components/PasswordField'
 import { GoogleSignIn } from '../components/GoogleSignIn'
+import { PasswordField } from '../components/PasswordField'
 import { loginDestination } from '../lib/practice'
+import './AuthPage.css'
 
 export function LoginPage() {
   const { login } = useAuth()
@@ -28,17 +29,56 @@ export function LoginPage() {
   }
 
   return (
-    <section className="form-card">
-      <p className="eyebrow">Welcome back</p><h1>Log in</h1>
-      {registration?.registeredUsername && <p role="status">Your account is ready. Log in to start practising.</p>}
-      <form onSubmit={handleSubmit}>
-        <label>Username<input value={username} onChange={(event) => setUsername(event.target.value)} minLength={3} maxLength={30} autoComplete="username" autoCapitalize="none" spellCheck={false} required /></label>
-        <PasswordField value={password} onChange={setPassword} autoComplete="current-password" />
-        {error && <p className="form-error">{error}</p>}
-        <button className="button" type="submit" disabled={submitting}>{submitting ? 'Logging in…' : 'Log in'}</button>
-      </form>
-      <GoogleSignIn from={registration?.from} />
-      <p>New here? <Link to="/register" state={{ from: registration?.from }}>Create an account</Link>.</p>
+    <section className="form-card auth-card">
+      <header className="auth-card-header">
+        <div className="auth-header-top">
+          <p className="eyebrow">Welcome back</p>
+          <span className="auth-brand-pill">বাংলা → Speaking</span>
+        </div>
+        <h1>Log in</h1>
+        <p className="auth-subtitle">Continue your spoken translation sessions and review saved feedback.</p>
+      </header>
+
+      <div className="auth-card-body">
+        {registration?.registeredUsername && (
+          <p className="auth-status-banner" role="status">
+            <span className="auth-status-icon" aria-hidden="true">✓</span>
+            <span>Your account is ready. Log in to start practising.</span>
+          </p>
+        )}
+
+        <form onSubmit={handleSubmit}>
+          <label>
+            Username
+            <input
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              minLength={3}
+              maxLength={30}
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+            />
+          </label>
+          <PasswordField value={password} onChange={setPassword} autoComplete="current-password" />
+          {error && <p className="form-error">{error}</p>}
+          <button className="button button-sheen auth-submit-button" type="submit" disabled={submitting}>
+            {submitting ? 'Logging in…' : 'Log in'}
+          </button>
+        </form>
+
+        <GoogleSignIn from={registration?.from} />
+      </div>
+
+      <footer className="auth-card-footer">
+        <p>
+          New here?
+          <Link className="auth-switch-link" to="/register" state={{ from: registration?.from }}>
+            Create an account <span aria-hidden="true">→</span>
+          </Link>
+        </p>
+      </footer>
     </section>
   )
 }
